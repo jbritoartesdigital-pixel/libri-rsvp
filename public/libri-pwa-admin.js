@@ -4,6 +4,9 @@
   for (const [rel,href] of [["manifest","/libri-admin.webmanifest"],["apple-touch-icon","/libri-pwa-192.png"]]) {
     const link=document.createElement("link"); link.rel=rel; link.href=href; document.head.appendChild(link);
   }
+  if ("serviceWorker" in navigator && window.isSecureContext) {
+    navigator.serviceWorker.register("/libri-pwa-sw.js", {scope:"/admin", updateViaCache:"none"}).catch(error => console.warn("Libri PWA:",error));
+  }
   let promptEvent;
   window.addEventListener("beforeinstallprompt", event => {
     event.preventDefault(); promptEvent=event;
