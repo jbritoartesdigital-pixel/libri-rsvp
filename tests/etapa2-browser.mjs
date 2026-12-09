@@ -148,6 +148,7 @@ async function testPlanning(browser){
   await page.locator('#newTables button').click();
   await page.locator('[data-map-table]').nth(2).waitFor();
   assert.equal(await page.locator('[data-map-table]').count(),3);
+  assert.equal(await page.locator('[data-map-table="t0"] .seating-chair').count(),1);
   assert.match(await page.locator('[data-unassigned-total]').textContent(),/2 sem mesa/);
   await page.locator('[data-map-table="t0"]').click();
   await page.locator('#assignToTable').waitFor();
@@ -163,6 +164,9 @@ async function testPlanning(browser){
   await page.locator('#assignToTable').click();
   await page.waitForFunction(()=>document.querySelector('.seating-table-heading')?.textContent?.includes('1/1'));
   assert.equal(data.seats.length,1);
+  assert.equal(await page.locator('[data-map-table]').count(),3);
+  assert.match(await page.locator('[data-map-table="t0"] [data-chair-member="a"] .seating-chair-label').textContent(),/Ana/);
+  assert.equal(await page.locator('[data-map-table="t1"] .seating-chair.vacant').count(),1);
   assert.equal(await page.locator('[data-seat-person]').count(),1);
   await page.locator('#backToMap').click();
   assert.match(await page.locator('[data-unassigned-total]').textContent(),/1 sem mesa/);
@@ -172,7 +176,11 @@ async function testPlanning(browser){
   await page.locator('[data-seat-person]').first().check();
   await page.locator('#assignToTable').click();
   await page.waitForFunction(()=>document.querySelector('.seating-table-heading')?.textContent?.includes('1/1') && document.querySelectorAll('[data-remove-seat]').length===2);
-  await page.locator('.seated-people summary').click();
+  assert.equal(await page.locator('.seated-people').evaluate(e=>e.open),true);
+  assert.match(await page.locator('[data-map-table="t0"] .seating-infants').textContent(),/Bia.*bebê/);
+  assert.equal(await page.locator('[data-map-table="t0"] [data-chair-member]').count(),1);
+  assert.equal(await page.locator('[data-map-table="t0"] [data-chair-member="b"]').count(),0);
+  assert.equal(await page.locator('[data-map-table="t0"]').getAttribute('aria-pressed'),'true');
   await page.locator('[data-remove-seat="a"]').click();
   await page.waitForFunction(()=>document.querySelector('.seating-table-heading')?.textContent?.includes('0/1'));
   await page.locator('#backToMap').click();
@@ -182,6 +190,11 @@ async function testPlanning(browser){
   await page.locator('#assignToTable').click();
   await page.waitForFunction(()=>document.querySelector('.seating-table-heading')?.textContent?.includes('1/1') && document.querySelector('.seating-feedback')?.textContent?.includes('adicionados'));
   assert.equal(data.seats.length,2);
+  assert.match(await page.locator('[data-map-table="t0"] .seating-infants').textContent(),/Bia/);
+  assert.match(await page.locator('[data-map-table="t1"] [data-chair-member="a"] .seating-chair-label').textContent(),/Ana/);
+  assert.equal(await page.locator('[data-map-table]').count(),3);
+  await page.locator('[data-map-table="t0"]').click();
+  assert.match(await page.locator('.seating-table-heading').textContent(),/Mesa 1/);
   for(const width of [320,390,412]){
    await page.setViewportSize({width,height:844});
    const overflow=await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1);
