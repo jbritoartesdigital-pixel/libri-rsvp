@@ -11,6 +11,11 @@ on:
         type: boolean
         required: true
         default: false
+      migration_0008_confirmed:
+        description: 'Confirme backup e migração 0008_guest_planning.sql aplicada no D1 libri-rsvp-db'
+        type: boolean
+        required: true
+        default: false
 
 permissions:
   contents: read
@@ -29,9 +34,10 @@ jobs:
       - name: Proteger produção contra falta da migração 0007
         env:
           MIGRATION_CONFIRMED: ${{ inputs.migration_0007_confirmed }}
+          PLANNING_MIGRATION_CONFIRMED: ${{ inputs.migration_0008_confirmed }}
         run: |
-          if [ "$MIGRATION_CONFIRMED" != "true" ]; then
-            echo "::error::Não publicar: primeiro aplicar e verificar a migração 0007 no D1 libri-rsvp-db."
+          if [ "$MIGRATION_CONFIRMED" != "true" ] || [ "$PLANNING_MIGRATION_CONFIRMED" != "true" ]; then
+            echo "::error::Não publicar: verificar backup e migrações 0007/0008 no D1 libri-rsvp-db."
             exit 1
           fi
 

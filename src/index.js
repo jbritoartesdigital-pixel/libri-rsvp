@@ -3,6 +3,7 @@ import {guestExtraRoutes,capacityCheck,queueWaitlist} from './guest-extras.js';
 import {qrRoutes,assignQr} from './checkin.js';
 import {privacyRoutes} from './privacy.js';
 import {normalizeChildAge} from './child-age.js';
+import {planningRoutes} from './guest-planning.js';
 
 const JSON_HEADERS = {
   "content-type": "application/json; charset=utf-8",
@@ -215,6 +216,9 @@ async function handleApi(request, env, url) {
     }
   }
 
+
+  const planning=await planningRoutes(request,env,url,{getEvent,getEventByClientToken,requireClientPermission,json,bodyJson});
+  if(planning)return planning;
 
   // =======================================================
   // ADMIN EVENTS
@@ -1773,7 +1777,13 @@ async function getEventsWithSummary(env, archived = false) {
           AND g.deleted_at IS NULL
           AND gm.attendance_status = 'yes'
           AND gm.person_type = 'child'
-      ) AS children_confirmed
+      ) AS children_confirmed,
+      (SELECT COUNT(*) FROM guest_members gm JOIN guests g ON g.id=gm.guest_id
+        WHERE gm.event_id=e.id AND gm.deleted_at IS NULL AND g.deleted_at IS NULL) AS people_registered,
+      (SELECT COUNT(*) FROM guest_members gm JOIN guests g ON g.id=gm.guest_id
+        WHERE gm.event_id=e.id AND gm.deleted_at IS NULL AND g.deleted_at IS NULL AND gm.attendance_status='pending') AS people_pending,
+      (SELECT COUNT(*) FROM guest_members gm JOIN guests g ON g.id=gm.guest_id
+        WHERE gm.event_id=e.id AND gm.deleted_at IS NULL AND g.deleted_at IS NULL AND gm.attendance_status='no') AS people_no
     FROM events e
     WHERE
       (? = 1 AND e.archived_at IS NOT NULL)
@@ -1796,6 +1806,7 @@ async function getEventsWithSummary(env, archived = false) {
     people_confirmed: Number(row.people_confirmed || 0),
     adults_confirmed: Number(row.adults_confirmed || 0),
     children_confirmed: Number(row.children_confirmed || 0),
+    people_registered: Number(row.people_registered || 0),people_pending:Number(row.people_pending||0),people_no:Number(row.people_no||0),
   }));
 }
 async function getEvent(env, id) {
@@ -1852,6 +1863,10 @@ async function getSummary(env, eventId) {
       SUM(CASE WHEN gm.attendance_status = 'yes' AND gm.person_type = 'child' AND gm.child_age BETWEEN 10 AND 12 THEN 1 ELSE 0 END) AS age_10_12,
       SUM(CASE WHEN gm.attendance_status = 'yes' AND gm.person_type = 'child' AND gm.child_age BETWEEN 13 AND 17 THEN 1 ELSE 0 END) AS age_13_17,
       SUM(CASE WHEN gm.attendance_status = 'yes' AND gm.person_type = 'child' AND gm.child_age IS NULL THEN 1 ELSE 0 END) AS age_unknown,
+      SUM(CASE WHEN gm.attendance_status = 'pending' THEN 1 ELSE 0 END) AS people_pending,
+      SUM(CASE WHEN gm.attendance_status = 'no' THEN 1 ELSE 0 END) AS people_no,
+      SUM(CASE WHEN gm.person_type = 'adult' THEN 1 ELSE 0 END) AS adults_registered,
+      SUM(CASE WHEN gm.person_type = 'child' THEN 1 ELSE 0 END) AS children_registered,
       COUNT(*) AS people_registered
     FROM guest_members gm
     INNER JOIN guests g ON g.id = gm.guest_id
@@ -1863,7 +1878,23 @@ async function getSummary(env, eventId) {
     .first();
 
 
+  let customChildAgeBands=null;
+  try {
+    const config=await env.DB.prepare("SELECT cutoffs FROM rsvp_age_ranges WHERE event_id=?").bind(eventId).first();
+    if(config){
+      const cutoffs=JSON.parse(config.cutoffs);
+      if(Array.isArray(cutoffs)&&cutoffs.length){
+        const ages=(await env.DB.prepare(`SELECT gm.child_age,COUNT(*) AS n FROM guest_members gm JOIN guests g ON g.id=gm.guest_id
+          WHERE gm.event_id=? AND gm.deleted_at IS NULL AND g.deleted_at IS NULL AND gm.person_type='child' AND gm.attendance_status='yes'
+          GROUP BY gm.child_age`).bind(eventId).all()).results||[];
+        customChildAgeBands=cutoffs.map((last,i)=>({label:(i?cutoffs[i-1]+1:0)+'–'+last,count:0}));
+        customChildAgeBands.push({label:'unknown',count:0});
+        for(const row of ages){const i=row.child_age==null?-1:cutoffs.findIndex(last=>Number(row.child_age)<=last);customChildAgeBands[i<0?customChildAgeBands.length-1:i].count+=Number(row.n)||0;}
+      }
+    }
+  }catch{/* Compatibility with pre-planning database fixtures and migration rollout. */}
   return {
+    custom_child_age_bands:customChildAgeBands,
     yes_responses: Number(guestRow?.yes_responses || 0),
     no_responses: Number(guestRow?.no_responses || 0),
     pending_responses: Number(guestRow?.pending_responses || 0),
@@ -1872,6 +1903,10 @@ async function getSummary(env, eventId) {
     children_confirmed: Number(memberRow?.children_confirmed || 0),
     child_age_bands: {"0-2":Number(memberRow?.age_0_2||0),"3-5":Number(memberRow?.age_3_5||0),"6-9":Number(memberRow?.age_6_9||0),"10-12":Number(memberRow?.age_10_12||0),"13-17":Number(memberRow?.age_13_17||0),unknown:Number(memberRow?.age_unknown||0)},
     people_registered: Number(memberRow?.people_registered || 0),
+    people_pending: Number(memberRow?.people_pending || 0),
+    people_no: Number(memberRow?.people_no || 0),
+    adults_registered: Number(memberRow?.adults_registered || 0),
+    children_registered: Number(memberRow?.children_registered || 0),
   };
 }
 
@@ -2313,7 +2348,7 @@ async function listGuests(env, eventId, url) {
 
 
   if (["yes", "no", "pending"].includes(status)) {
-    sql += ` AND g.response_status = ? `;
+    sql += ` AND EXISTS (SELECT 1 FROM guest_members sm WHERE sm.guest_id=g.id AND sm.deleted_at IS NULL AND sm.attendance_status=?) `;
     bindings.push(status);
   }
 
@@ -2335,28 +2370,12 @@ async function listGuests(env, eventId, url) {
 }
 
 
-async function guestStatusCounts(env, eventId) {
-  const row = await env.DB.prepare(`
-    SELECT
-      COUNT(*) AS total,
-      SUM(CASE WHEN response_status = 'yes' THEN 1 ELSE 0 END) AS yes_count,
-      SUM(CASE WHEN response_status = 'pending' THEN 1 ELSE 0 END) AS pending_count,
-      SUM(CASE WHEN response_status = 'no' THEN 1 ELSE 0 END) AS no_count
-    FROM guests
-    WHERE event_id = ? AND deleted_at IS NULL
-  `)
-    .bind(eventId)
-    .first();
-
-
-  return {
-    total: Number(row?.total || 0),
-    yes: Number(row?.yes_count || 0),
-    pending: Number(row?.pending_count || 0),
-    no: Number(row?.no_count || 0),
-  };
+async function guestStatusCounts(env,eventId) {
+  const s=await getSummary(env,eventId);
+  return {total:s.people_registered,yes:s.people_confirmed,pending:s.people_pending,no:s.people_no,
+    adults:s.adults_registered,children:s.children_registered,
+    families:s.yes_responses+s.no_responses+s.pending_responses};
 }
-
 
 async function listGuestsRaw(env, eventId) {
   const result = await env.DB.prepare(`
