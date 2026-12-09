@@ -24,7 +24,8 @@ export async function planningRoutes(request,env,url,h){
    // Read the same active individual records used by the attendance summary.
    // A single flat query avoids guest-list hydration/filtering and includes
    // people whose household has a mixture of response statuses.
-   const members=await rows(`SELECT m.id,m.guest_id AS family_id,m.name,m.person_type,m.attendance_status,
+   const members=await rows(`SELECT m.id,m.guest_id AS family_id,m.name,m.person_type,m.attendance_status,m.child_age,
+    CASE WHEN m.person_type='child' AND m.child_age IS NOT NULL AND m.child_age BETWEEN 0 AND 2 THEN 0 ELSE 1 END AS seat_units,
     COALESCE(NULLIF(g.group_label,''),g.primary_name) AS family,
     t.id AS table_id
     FROM guest_members m JOIN guests g ON g.id=m.guest_id AND g.event_id=m.event_id
@@ -39,7 +40,7 @@ export async function planningRoutes(request,env,url,h){
     pending:members.filter(m=>m.attendance_status==='pending').length});
   }
   if(method==='GET'&&!action){
-   const tables=await rows('SELECT t.id,t.name,t.capacity,(SELECT COUNT(*) FROM rsvp_seats s WHERE s.table_id=t.id) AS occupied FROM rsvp_tables t WHERE event_id=? ORDER BY name COLLATE NOCASE',e.id);
+   const tables=await rows('SELECT t.id,t.name,t.capacity,(SELECT COUNT(*) FROM rsvp_seats s JOIN guest_members m ON m.id=s.member_id WHERE s.table_id=t.id AND NOT (m.person_type=\'child\' AND m.child_age IS NOT NULL AND m.child_age BETWEEN 0 AND 2)) AS occupied,(SELECT COUNT(*) FROM rsvp_seats s JOIN guest_members m ON m.id=s.member_id WHERE s.table_id=t.id AND m.person_type=\'child\' AND m.child_age IS NOT NULL AND m.child_age BETWEEN 0 AND 2) AS infants FROM rsvp_tables t WHERE event_id=? ORDER BY name COLLATE NOCASE',e.id);
    const seats=await rows('SELECT s.member_id,s.table_id FROM rsvp_seats s JOIN rsvp_tables t ON t.id=s.table_id WHERE t.event_id=?',e.id);
    const ages=await q('SELECT cutoffs FROM rsvp_age_ranges WHERE event_id=?',e.id).first();
    const changes=await rows('SELECT h.member_id,MAX(h.id) AS version,MAX(h.changed_at) AS changed_at FROM rsvp_member_history h JOIN guest_members m ON m.id=h.member_id JOIN guests g ON g.id=m.guest_id WHERE m.event_id=? AND m.deleted_at IS NULL AND g.deleted_at IS NULL GROUP BY h.member_id',e.id);
