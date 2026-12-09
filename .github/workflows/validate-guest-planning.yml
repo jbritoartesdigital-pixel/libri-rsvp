@@ -1,7 +1,7 @@
 name: Validar gestão de convidados RSVP
 on:
   push:
-    branches: [feature/rsvp-gestao-convidados-20261209, fix/rsvp-gestao-sem-redundancias-20261209, fix/rsvp-mesas-quatro-lugares-20261209, fix/rsvp-lista-sem-mesa-20261209]
+    branches: [feature/rsvp-gestao-convidados-20261209, fix/rsvp-gestao-sem-redundancias-20261209, fix/rsvp-mesas-quatro-lugares-20261209, fix/rsvp-lista-sem-mesa-20261209, fix/rsvp-planejamento-pendentes-20261209]
   workflow_dispatch:
 permissions:
   contents: read
