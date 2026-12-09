@@ -11,7 +11,8 @@ concurrency:
   cancel-in-progress: false
 jobs:
   release:
-    if: ${{ github.event_name == 'workflow_dispatch' || github.event.head_commit.message == 'release: rsvp-guest-planning-20261209' }}
+    if: >-
+      ${{ github.event_name == 'workflow_dispatch' || github.event.head_commit.message == 'release: rsvp-guest-planning-20261209' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
