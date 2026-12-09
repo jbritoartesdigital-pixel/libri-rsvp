@@ -28,7 +28,7 @@ export async function planningRoutes(request,env,url,h){
    return h.json({tables,seats,changes,cutoffs:ages?JSON.parse(ages.cutoffs):[2,5,9,12,17]});
   }
   if(method==='POST'&&action==='table-batch'){
-   const b=await h.bodyJson(request),quantity=Number(b.quantity),capacity=Number(b.capacity);
+   const b=await h.bodyJson(request),quantity=Number(b.quantity),capacity=Number(b.capacity??4);
    if(!Number.isInteger(quantity)||quantity<1||quantity>50||!Number.isInteger(capacity)||capacity<1||capacity>500)return h.json({error:'Informe 1 a 50 mesas e 1 a 500 lugares por mesa.'},400);
    const existing=await rows('SELECT name FROM rsvp_tables WHERE event_id=?',e.id);
    const names=new Set(existing.map(x=>x.name.toLowerCase()));
@@ -57,7 +57,16 @@ export async function planningRoutes(request,env,url,h){
    const selected=JSON.stringify(ids);
    const valid=await q('SELECT COUNT(*) AS n FROM guest_members m JOIN guests g ON g.id=m.guest_id WHERE m.id IN (SELECT value FROM json_each(?)) AND m.event_id=? AND m.deleted_at IS NULL AND g.deleted_at IS NULL',selected,e.id).first();
    if(Number(valid?.n)!==ids.length)return h.json({error:'Pessoa não encontrada.'},404);
-   if(table)await q('INSERT INTO rsvp_seats(member_id,table_id) SELECT m.id,? FROM guest_members m WHERE m.event_id=? AND m.id IN (SELECT value FROM json_each(?)) ON CONFLICT(member_id) DO UPDATE SET table_id=excluded.table_id',table,e.id,selected).run();
+   if(table){
+    const confirmed=await q("SELECT COUNT(*) AS n FROM guest_members m JOIN guests g ON g.id=m.guest_id WHERE m.id IN (SELECT value FROM json_each(?)) AND m.event_id=? AND m.deleted_at IS NULL AND g.deleted_at IS NULL AND m.attendance_status='yes'",selected,e.id).first();
+    if(Number(confirmed?.n)!==ids.length)return h.json({error:'Selecione apenas pessoas confirmadas.'},409);
+    // D1 executes batch atomically; avoid INSERT SELECT UPSERT portability issues
+    // and ensure both capacity triggers and cross-event validation remain active.
+    await env.DB.batch([
+     q("DELETE FROM rsvp_seats WHERE member_id IN (SELECT value FROM json_each(?)) AND table_id IN (SELECT id FROM rsvp_tables WHERE event_id=?) AND table_id<>?",selected,e.id,table),
+     q("INSERT INTO rsvp_seats(member_id,table_id) SELECT m.id,? FROM guest_members m WHERE m.event_id=? AND m.id IN (SELECT value FROM json_each(?)) AND NOT EXISTS(SELECT 1 FROM rsvp_seats s WHERE s.member_id=m.id)",table,e.id,selected)
+    ]);
+   }
    else await q('DELETE FROM rsvp_seats WHERE member_id IN (SELECT value FROM json_each(?)) AND table_id IN (SELECT id FROM rsvp_tables WHERE event_id=?)',selected,e.id).run();
    return h.json({ok:true});
   }

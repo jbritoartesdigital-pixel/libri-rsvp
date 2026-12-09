@@ -62,3 +62,21 @@ test('batch table creation preserves prior assignments and rejects invalid quant
  assert.equal((await(await x.admin('e2/planning')).json()).tables.length,0);
  assert.equal((await x.send('/api/admin/events/e1/planning/table-batch',{method:'POST',body:{quantity:1,capacity:8}})).status,401);
 });
+
+test('four-seat defaults, idempotent assignments, transfers and full-table rollback',async()=>{
+ const x=await fixture(),g=await x.create('e1',Array.from({length:5},(_,i)=>({name:'Pessoa '+i,person_type:'adult',attendance_status:'yes'})));
+ const ids=g.members.map(m=>m.id);
+ assert.equal((await x.admin('e1/planning/table-batch','POST',{quantity:2})).status,200);
+ const [a,b]=(await(await x.admin('e1/planning')).json()).tables;
+ assert.equal(a.capacity,4);assert.equal(b.capacity,4);
+ assert.equal((await x.admin('e1/planning/seats','POST',{table:a.id,members:ids.slice(0,4)})).status,200);
+ assert.equal((await x.admin('e1/planning/seats','POST',{table:b.id,members:[ids[4]]})).status,200);
+ assert.equal((await x.admin('e1/planning/seats','POST',{table:a.id,members:[ids[0]]})).status,200);
+ assert.equal((await x.admin('e1/planning/seats','POST',{table:a.id,members:[ids[4]]})).status,409);
+ let data=await(await x.admin('e1/planning')).json();
+ assert.equal(data.seats.find(s=>s.member_id===ids[4]).table_id,b.id);
+ assert.equal((await x.admin('e1/planning/seats','POST',{table:b.id,members:[ids[0]]})).status,200);
+ data=await(await x.admin('e1/planning')).json();
+ assert.deepEqual(data.tables.map(t=>t.occupied),[3,2]);
+ assert.equal(data.seats.length,5);
+});
