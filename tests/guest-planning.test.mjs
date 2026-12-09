@@ -46,3 +46,19 @@ test('age groups retain unknown and zero and counts refer to people',()=>{
  assert.deepEqual(memberSummary([{members}]),{total:3,yes:2,no:0,pending:1,adults:1,children:2});
  assert.deepEqual(ageBands(members,[2,17]).map(a=>a.count),[1,0,1]);
 });
+
+test('batch table creation preserves prior assignments and rejects invalid quantities',async()=>{
+ const x=await fixture();
+ const g=await x.create('e1',[{name:'Ana',person_type:'adult',attendance_status:'yes'}]);
+ assert.equal((await x.admin('e1/planning/tables','POST',{name:'Mesa 1',capacity:2})).status,200);
+ const t=(await(await x.admin('e1/planning')).json()).tables[0];
+ assert.equal((await x.admin('e1/planning/seats','POST',{table:t.id,members:[g.members[0].id]})).status,200);
+ assert.equal((await x.admin('e1/planning/table-batch','POST',{quantity:3,capacity:8})).status,200);
+ const d=await(await x.admin('e1/planning')).json();
+ assert.deepEqual(d.tables.map(t=>t.name),['Mesa 1','Mesa 2','Mesa 3','Mesa 4']);
+ assert.equal(d.tables[0].occupied,1);
+ assert.equal(d.tables[1].capacity,8);
+ assert.equal((await x.admin('e1/planning/table-batch','POST',{quantity:51,capacity:8})).status,400);
+ assert.equal((await(await x.admin('e2/planning')).json()).tables.length,0);
+ assert.equal((await x.send('/api/admin/events/e1/planning/table-batch',{method:'POST',body:{quantity:1,capacity:8}})).status,401);
+});
