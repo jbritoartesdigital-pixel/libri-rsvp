@@ -1,0 +1,70 @@
+name: Publicar gestão de convidados RSVP
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/release-guest-planning.yml']
+permissions:
+  contents: read
+concurrency:
+  group: libri-rsvp-production
+  cancel-in-progress: false
+jobs:
+  release:
+    if: ${{ github.event_name == 'workflow_dispatch' || github.event.head_commit.message == 'release: rsvp-guest-planning-20261209' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Validar antes de acessar produção
+        run: |
+          npm install --no-audit --no-fund
+          npm run vendor:pdf
+          npm run check
+          node --check src/guest-planning.js
+          node --check public/guest-planning.js
+          npm test
+          npx wrangler deploy --dry-run --outdir /tmp/libri-rsvp-release
+          npm install --prefix /tmp/libri-browser-deps --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.58.2
+          ln -s /tmp/libri-browser-deps/node_modules/playwright node_modules/playwright
+          node tests/etapa2-browser.mjs
+      - name: Conferir permissão temporária e banco correto
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.RSVP_D1_MIGRATION_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          test -n "$CLOUDFLARE_API_TOKEN" || { echo "::error::Falta o secret RSVP_D1_MIGRATION_TOKEN com permissão D1 Edit."; exit 1; }
+          npx wrangler d1 execute libri-rsvp-db --remote --command "SELECT child_age FROM guest_members LIMIT 0; SELECT guest_data_purged_at FROM events LIMIT 0;" --json
+      - name: Registrar ponto de recuperação antes da mudança
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.RSVP_D1_MIGRATION_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: npx wrangler d1 time-travel info libri-rsvp-db
+      - name: Aplicar exclusivamente a migração 0008
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.RSVP_D1_MIGRATION_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: npx wrangler d1 execute libri-rsvp-db --remote --file migrations/0008_guest_planning.sql
+      - name: Verificar estruturas obrigatórias sem ler dados de convidados
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.RSVP_D1_MIGRATION_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          npx wrangler d1 execute libri-rsvp-db --remote --command "SELECT name,type FROM sqlite_master WHERE name LIKE 'rsvp_%' OR name LIKE 'idx_rsvp_%'" --json > /tmp/rsvp-schema.json
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          const result=JSON.parse(fs.readFileSync('/tmp/rsvp-schema.json','utf8'));
+          const names=new Set(result.flatMap(x=>x.results||[]).map(x=>x.name));
+          const expected=['rsvp_tables','rsvp_seats','rsvp_member_history','rsvp_age_ranges','rsvp_seat_validate_insert','rsvp_seat_validate_update','rsvp_table_capacity','rsvp_member_history_insert','rsvp_member_history_update','rsvp_member_remove_seat','rsvp_guest_remove_seat','rsvp_planning_purge','idx_rsvp_seats_table','idx_rsvp_member_history'];
+          if(expected.some(x=>!names.has(x)))throw Error('Estruturas obrigatórias ausentes: '+expected.filter(x=>!names.has(x)).join(', '));
+          console.log('Migração 0008 verificada.');
+          JS
+      - name: Publicar Worker após validação do banco
+        uses: cloudflare/wrangler-action@v4
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          wranglerVersion: "4"
+          command: deploy
