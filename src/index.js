@@ -1878,7 +1878,23 @@ async function getSummary(env, eventId) {
     .first();
 
 
+  let customChildAgeBands=null;
+  try {
+    const config=await env.DB.prepare("SELECT cutoffs FROM rsvp_age_ranges WHERE event_id=?").bind(eventId).first();
+    if(config){
+      const cutoffs=JSON.parse(config.cutoffs);
+      if(Array.isArray(cutoffs)&&cutoffs.length){
+        const ages=(await env.DB.prepare(`SELECT gm.child_age,COUNT(*) AS n FROM guest_members gm JOIN guests g ON g.id=gm.guest_id
+          WHERE gm.event_id=? AND gm.deleted_at IS NULL AND g.deleted_at IS NULL AND gm.person_type='child' AND gm.attendance_status='yes'
+          GROUP BY gm.child_age`).bind(eventId).all()).results||[];
+        customChildAgeBands=cutoffs.map((last,i)=>({label:(i?cutoffs[i-1]+1:0)+'–'+last,count:0}));
+        customChildAgeBands.push({label:'unknown',count:0});
+        for(const row of ages){const i=row.child_age==null?-1:cutoffs.findIndex(last=>Number(row.child_age)<=last);customChildAgeBands[i<0?customChildAgeBands.length-1:i].count+=Number(row.n)||0;}
+      }
+    }
+  }catch{/* Compatibility with pre-planning database fixtures and migration rollout. */}
   return {
+    custom_child_age_bands:customChildAgeBands,
     yes_responses: Number(guestRow?.yes_responses || 0),
     no_responses: Number(guestRow?.no_responses || 0),
     pending_responses: Number(guestRow?.pending_responses || 0),
