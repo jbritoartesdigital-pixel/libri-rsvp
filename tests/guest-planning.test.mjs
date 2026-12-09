@@ -7,7 +7,7 @@ import {memberSummary,ageBands,groupSeatingFamilies} from '../public/guest-plann
 const origin='https://rsvp.example.test';
 async function fixture(){
  const db=new DatabaseSync(':memory:'); db.exec('PRAGMA foreign_keys=ON');
- for(const name of ['0001_init.sql','0002_v1.sql','0003_v2.sql','0004_guest_type_limits.sql','0005_import_passkeys_checkin.sql','0006_live_scanner_retention.sql','0007_child_ages.sql','0008_guest_planning.sql','0009_pending_seating.sql'])db.exec(readFileSync(new URL('../migrations/'+name,import.meta.url),'utf8'));
+ for(const name of ['0001_init.sql','0002_v1.sql','0003_v2.sql','0004_guest_type_limits.sql','0005_import_passkeys_checkin.sql','0006_live_scanner_retention.sql','0007_child_ages.sql','0008_guest_planning.sql','0009_pending_seating.sql','0010_infant_seating.sql'])db.exec(readFileSync(new URL('../migrations/'+name,import.meta.url),'utf8'));
  const binding={prepare(sql){const s=db.prepare(sql);const bound=args=>({first:async()=>s.get(...args)||null,all:async()=>({results:s.all(...args)}),run:async()=>({meta:{changes:s.run(...args).changes}})});return{...bound([]),bind(...args){return bound(args)}}},async batch(statements){db.exec('BEGIN');try{const r=[];for(const s of statements)r.push(await s.run());db.exec('COMMIT');return r;}catch(e){db.exec('ROLLBACK');throw e;}}};
  const env={DB:binding,ADMIN_PASSWORD:'fixture-password',SESSION_SECRET:'fixture-secret-not-used-in-production'};
  const stamp='2026-10-14T10:00:00Z';
@@ -20,7 +20,7 @@ async function fixture(){
  return {db,send,admin,create};
 }
 test('strict household totals, mixed states, capacity, cross-event access and history',async()=>{
- const x=await fixture(),g=await x.create('e1',[{name:'Ana',person_type:'adult',attendance_status:'yes'},{name:'Bia',person_type:'child',child_age:0,attendance_status:'pending'},{name:'Caio',person_type:'adult',attendance_status:'no'}]);
+ const x=await fixture(),g=await x.create('e1',[{name:'Ana',person_type:'adult',attendance_status:'yes'},{name:'Bia',person_type:'child',child_age:3,attendance_status:'pending'},{name:'Caio',person_type:'adult',attendance_status:'no'}]);
  const other=await x.create('e2',[{name:'Outra',person_type:'adult',attendance_status:'yes'}]);
  const a=g.members[0].id,b=g.members[1].id;
  const list=await(await x.admin('e1/guests?status=pending')).json();
@@ -122,3 +122,26 @@ test('pending seating reserves places without confirming anyone and releases on 
 });
 
  test('seating groups keep identical family names separate and group by stable ID',()=>{const groups=groupSeatingFamilies([{id:'a',family_id:'g1',family:'Silva',name:'Ana'},{id:'b',family_id:'g2',family:'Silva',name:'Bia'},{id:'c',family_id:'g1',family:'Silva',name:'Caio'}]);assert.equal(groups.length,2);assert.deepEqual(groups.map(g=>g.members.map(m=>m.id)),[['a','c'],['b']]);});
+
+test('infants aged 0–2 remain with families without consuming capacity; unknown and age 3 require seats',async()=>{
+ const x=await fixture(),g=await x.create('e1',[
+ ...Array.from({length:4},(_,i)=>({name:'Adulto '+i,person_type:'adult',attendance_status:'yes'})),
+ {name:'Bebê 0',person_type:'child',child_age:0,attendance_status:'pending'},
+ {name:'Bebê 2',person_type:'child',child_age:2,attendance_status:'yes'},
+ {name:'Criança 3',person_type:'child',child_age:3,attendance_status:'yes'},
+ {name:'Idade desconhecida',person_type:'child',attendance_status:'pending'}]);
+ const ids=g.members.map(m=>m.id);
+ await x.admin('e1/planning/table-batch','POST',{quantity:1});
+ const table=(await(await x.admin('e1/planning')).json()).tables[0];
+ assert.equal((await x.admin('e1/planning/seats','POST',{table:table.id,members:ids.slice(0,4)})).status,200);
+ assert.equal((await x.admin('e1/planning/seats','POST',{table:table.id,members:ids.slice(4,6)})).status,200);
+ for(const id of ids.slice(6))assert.equal((await x.admin('e1/planning/seats','POST',{table:table.id,members:[id]})).status,409);
+ const plan=await(await x.admin('e1/planning')).json();
+ assert.equal(plan.tables[0].occupied,4);assert.equal(plan.tables[0].infants,2);assert.equal(plan.seats.length,6);
+ assert.equal((await x.admin('e1/planning/tables','POST',{id:table.id,name:table.name,capacity:4})).status,200);
+ assert.equal((await x.admin('e1/planning/tables','POST',{id:table.id,name:table.name,capacity:3})).status,409);
+ const roster=await(await x.admin('e1/planning/roster')).json();
+ assert.deepEqual(ids.map(id=>roster.members.find(m=>m.id===id).seat_units),[1,1,1,1,0,0,1,1]);
+ assert.equal(roster.eligible,8);assert.equal(roster.unassigned,2);
+ assert.equal(roster.members.find(m=>m.id===ids[4]).attendance_status,'pending');
+});

@@ -1,4 +1,4 @@
-import {guestPlanning} from './guest-planning.js?v=20261209-6';
+import {guestPlanning} from './guest-planning.js?v=20261209-7';
 import {openGuestImport} from './import-wizard.js?v=20261019-confirmed-homonyms-v1';
 import {parseFamilyLimit,effectiveFamilyLimit,flexibleRemainingSlots,pendingRegisteredMembers} from './family-limits.js?v=20261019-strict-review-v1';
 import {passkeyLogin,passkeysModal,showImportHistory,mountFeatureSettings,receptionPage,publicQrPage} from './feature-ui.js?v=20261010-table-parser-v2';
