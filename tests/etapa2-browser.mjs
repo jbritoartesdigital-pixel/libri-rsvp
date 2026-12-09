@@ -106,7 +106,7 @@ async function testPlanning(browser){
  const page=await ctx.newPage(),errors=[];
  page.on('pageerror',e=>errors.push(e.message));
  const event={id:'e1',title:'Festa teste',event_date:'2026-12-20',rsvp_mode:'list',list_behavior:'strict',status:'active',extra_fields:{child_age:true},people_registered:2,people_confirmed:2,adults_confirmed:2,people_pending:0};
- const guests=[{id:'g1',primary_name:'Ana',group_label:'Família Ana',response_status:'yes',members:[{id:'a',name:'Ana',person_type:'adult',attendance_status:'yes'},{id:'b',name:'Bia',person_type:'adult',attendance_status:'pending'}]}];
+ const guests=[{id:'g1',primary_name:'Ana',group_label:'Família Ana',response_status:'yes',members:[{id:'a',name:'Ana',person_type:'adult',attendance_status:'yes',seat_units:1},{id:'b',name:'Bia',person_type:'child',child_age:2,attendance_status:'pending',seat_units:0}]}];
  const data={tables:[],seats:[],changes:[],cutoffs:[2,5,9,12,17]};
  const summary={...event,people_no:0,child_age_bands:{}};
  await page.route('**/api/admin/events**',async r=>{
@@ -116,7 +116,7 @@ async function testPlanning(browser){
   else if(p==='/api/admin/events/e1')result={event,summary,public_url:local.url+'/e/teste',client_url:local.url+'/cliente/token'};
   else if(p.endsWith('/guests'))result={guests,counts:{total:2,adults:2,children:0,families:1,yes:2,pending:0,no:0}};
   else if(p.endsWith('/planning/table-batch')&&method==='POST'){data.tables=Array.from({length:body.quantity},(_,i)=>({id:'t'+i,name:'Mesa '+(i+1),capacity:body.capacity,occupied:0}));result={ok:true};}
-  else if(p.endsWith('/planning/seats')&&method==='POST'){for(const id of body.members){data.seats=data.seats.filter(s=>s.member_id!==id);if(body.table)data.seats.push({member_id:id,table_id:body.table});}data.tables.forEach(t=>t.occupied=data.seats.filter(s=>s.table_id===t.id).length);result={ok:true};}
+  else if(p.endsWith('/planning/seats')&&method==='POST'){for(const id of body.members){data.seats=data.seats.filter(s=>s.member_id!==id);if(body.table)data.seats.push({member_id:id,table_id:body.table});}data.tables.forEach(t=>{const assigned=guests.flatMap(g=>g.members).filter(m=>data.seats.some(s=>s.table_id===t.id&&s.member_id===m.id));t.occupied=assigned.reduce((n,m)=>n+m.seat_units,0);t.infants=assigned.filter(m=>m.seat_units===0).length;});result={ok:true};}
   else if(p.endsWith('/planning/roster')){const members=guests.flatMap(g=>g.members.map(m=>({...m,family_id:g.id,family:g.group_label,table_id:data.seats.find(s=>s.member_id===m.id)?.table_id||null})));result={members,confirmed:members.filter(m=>m.attendance_status==='yes').length,eligible:members.length,unassigned:members.filter(m=>!m.table_id).length,pending:members.filter(m=>m.attendance_status==='pending').length};}
   else if(p.endsWith('/planning/history'))result={history:[]};
   else if(p.endsWith('/planning'))result=data;
@@ -144,6 +144,7 @@ async function testPlanning(browser){
   await page.locator('#openTables').click();
   await page.locator('#newTables [name=quantity]').fill('3');
   assert.equal(await page.locator('#newTables [name=capacity]').inputValue(),'4');
+  await page.locator('#newTables [name=capacity]').fill('1');
   await page.locator('#newTables button').click();
   await page.locator('[data-map-table]').nth(2).waitFor();
   assert.equal(await page.locator('[data-map-table]').count(),3);
@@ -154,29 +155,32 @@ async function testPlanning(browser){
   assert.equal(await page.locator('#seatRoster .seating-family').count(),1);
   await page.locator('[data-seat-family]').check();
   assert.equal(await page.locator('[data-seat-person]:checked').count(),2);
+  assert.equal(await page.locator('#assignToTable').isEnabled(),true);
+  assert.match(await page.locator('#seatSelectedCount').textContent(),/1 lugares/);
   await page.locator('[data-seat-family]').uncheck();
   await page.locator('[data-seat-person]').first().check();
   assert.equal(await page.locator('[data-seat-family]').evaluate(e=>e.indeterminate),true);
   await page.locator('#assignToTable').click();
-  await page.waitForFunction(()=>document.querySelector('.seating-table-heading')?.textContent?.includes('1/4'));
+  await page.waitForFunction(()=>document.querySelector('.seating-table-heading')?.textContent?.includes('1/1'));
   assert.equal(data.seats.length,1);
   assert.equal(await page.locator('[data-seat-person]').count(),1);
   await page.locator('#backToMap').click();
   assert.match(await page.locator('[data-unassigned-total]').textContent(),/1 sem mesa/);
   await page.locator('[data-map-table="t0"]').click();
   assert.equal(await page.locator('[data-seat-person]').count(),1);
+  assert.equal(await page.locator('[data-seat-person]').first().isEnabled(),true);
   await page.locator('[data-seat-person]').first().check();
   await page.locator('#assignToTable').click();
-  await page.waitForFunction(()=>document.querySelector('.seating-table-heading')?.textContent?.includes('2/4'));
+  await page.waitForFunction(()=>document.querySelector('.seating-table-heading')?.textContent?.includes('1/1') && document.querySelectorAll('[data-remove-seat]').length===2);
   await page.locator('.seated-people summary').click();
-  await page.locator('[data-remove-seat]').first().click();
-  await page.waitForFunction(()=>document.querySelector('.seating-table-heading')?.textContent?.includes('1/4'));
+  await page.locator('[data-remove-seat="a"]').click();
+  await page.waitForFunction(()=>document.querySelector('.seating-table-heading')?.textContent?.includes('0/1'));
   await page.locator('#backToMap').click();
   await page.locator('[data-map-table="t1"]').click();
   assert.equal(await page.locator('[data-seat-person]').count(),1);
   await page.locator('[data-seat-person]').first().check();
   await page.locator('#assignToTable').click();
-  await page.waitForFunction(()=>document.querySelector('.seating-table-heading')?.textContent?.includes('1/4') && document.querySelector('.seating-feedback')?.textContent?.includes('adicionados'));
+  await page.waitForFunction(()=>document.querySelector('.seating-table-heading')?.textContent?.includes('1/1') && document.querySelector('.seating-feedback')?.textContent?.includes('adicionados'));
   assert.equal(data.seats.length,2);
   for(const width of [320,390,412]){
    await page.setViewportSize({width,height:844});
