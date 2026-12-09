@@ -1,0 +1,36 @@
+name: Verificar acesso D1 RSVP
+on:
+  push:
+    branches: [feature/rsvp-gestao-convidados-20261209]
+    paths: ['.github/workflows/check-planning-d1.yml']
+permissions:
+  contents: read
+jobs:
+  schema:
+    if: github.event.head_commit.message == 'Check RSVP D1 schema access'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Consultar somente metadados do banco RSVP
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          python - <<'PY'
+          import os,json,urllib.request,urllib.error
+          token=os.environ.get('CF_TOKEN','')
+          account=os.environ.get('CF_ACCOUNT','')
+          if not token or not account:
+              raise SystemExit('Credencial de deploy indisponível.')
+          url=f'https://api.cloudflare.com/client/v4/accounts/{account}/d1/database/83b4f425-48ae-4b08-b286-83abdae277ed/query'
+          payload={'sql':"SELECT name FROM sqlite_schema WHERE type='table' AND name IN ('rsvp_tables','rsvp_seats','rsvp_member_history','rsvp_age_ranges') ORDER BY name"}
+          req=urllib.request.Request(url,data=json.dumps(payload).encode(),headers={'Authorization':'Bearer '+token,'Content-Type':'application/json'},method='POST')
+          try:
+              with urllib.request.urlopen(req,timeout=20) as response:
+                  result=json.load(response)
+          except urllib.error.HTTPError as e:
+              raise SystemExit('Consulta D1 negada ou indisponível: HTTP '+str(e.code))
+          if not result.get('success'):
+              raise SystemExit('Consulta D1 não autorizada ou indisponível.')
+          rows=result.get('result',[{}])[0].get('results',[])
+          print('Acesso de leitura confirmado. Tabelas 0008 presentes: '+str(len(rows)))
+          PY
