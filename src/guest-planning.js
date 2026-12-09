@@ -41,30 +41,28 @@ export async function planningRoutes(request,env,url,h){
    const b=await h.bodyJson(request),ids=Array.isArray(b.members)?[...new Set(b.members.map(String))]:[],table=b.table?String(b.table):null;
    if(!ids.length||ids.length>80)return h.json({error:'Selecione de 1 a 80 pessoas.'},400);
    if(table&&!await q('SELECT id FROM rsvp_tables WHERE id=? AND event_id=?',table,e.id).first())return h.json({error:'Mesa não encontrada.'},404);
-   const commands=[];
-   for(const id of ids){
-    if(!await q('SELECT m.id FROM guest_members m JOIN guests g ON g.id=m.guest_id WHERE m.id=? AND m.event_id=? AND m.deleted_at IS NULL AND g.deleted_at IS NULL',id,e.id).first())return h.json({error:'Pessoa não encontrada.'},404);
-    commands.push(table?q('INSERT INTO rsvp_seats(member_id,table_id) VALUES(?,?) ON CONFLICT(member_id) DO UPDATE SET table_id=excluded.table_id',id,table):q('DELETE FROM rsvp_seats WHERE member_id=?',id));
-   }
-   await env.DB.batch(commands);return h.json({ok:true});
+   const selected=JSON.stringify(ids);
+   const valid=await q('SELECT COUNT(*) AS n FROM guest_members m JOIN guests g ON g.id=m.guest_id WHERE m.id IN (SELECT value FROM json_each(?)) AND m.event_id=? AND m.deleted_at IS NULL AND g.deleted_at IS NULL',selected,e.id).first();
+   if(Number(valid?.n)!==ids.length)return h.json({error:'Pessoa não encontrada.'},404);
+   if(table)await q('INSERT INTO rsvp_seats(member_id,table_id) SELECT m.id,? FROM guest_members m WHERE m.event_id=? AND m.id IN (SELECT value FROM json_each(?)) ON CONFLICT(member_id) DO UPDATE SET table_id=excluded.table_id',table,e.id,selected).run();
+   else await q('DELETE FROM rsvp_seats WHERE member_id IN (SELECT value FROM json_each(?)) AND table_id IN (SELECT id FROM rsvp_tables WHERE event_id=?)',selected,e.id).run();
+   return h.json({ok:true});
   }
   if(method==='POST'&&action==='status'){
    const b=await h.bodyJson(request),ids=Array.isArray(b.members)?[...new Set(b.members.map(String))]:[],status=String(b.status||'');
    if(!ids.length||ids.length>80||!['yes','no','pending'].includes(status))return h.json({error:'Seleção ou situação inválida.'},400);
-   const commands=[],groups=new Set(),now=new Date().toISOString();
-   for(const id of ids){
-    const member=await q('SELECT m.guest_id FROM guest_members m JOIN guests g ON g.id=m.guest_id WHERE m.id=? AND m.event_id=? AND m.deleted_at IS NULL AND g.deleted_at IS NULL',id,e.id).first();
-    if(!member)return h.json({error:'Pessoa não encontrada.'},404);
-    groups.add(member.guest_id);
-    commands.push(q("UPDATE guest_members SET attendance_status=?,updated_at=?,qr_token=CASE WHEN ?='yes' THEN qr_token ELSE NULL END WHERE id=? AND event_id=? AND deleted_at IS NULL AND attendance_status<>?",status,now,status,id,e.id,status));
-   }
-   for(const id of groups)commands.push(q(`UPDATE guests SET
-    response_status=CASE WHEN EXISTS(SELECT 1 FROM guest_members m WHERE m.guest_id=guests.id AND m.deleted_at IS NULL AND m.attendance_status='yes') THEN 'yes'
-    WHEN EXISTS(SELECT 1 FROM guest_members m WHERE m.guest_id=guests.id AND m.deleted_at IS NULL AND m.attendance_status='pending') THEN 'pending' ELSE 'no' END,
-    qr_token=CASE WHEN EXISTS(SELECT 1 FROM guest_members m WHERE m.guest_id=guests.id AND m.deleted_at IS NULL AND m.attendance_status='yes') THEN qr_token ELSE NULL END,
-    responded_at=CASE WHEN ?='pending' THEN responded_at ELSE ? END,updated_at=?
-    WHERE id=? AND event_id=? AND deleted_at IS NULL`,status,now,now,id,e.id));
-   await env.DB.batch(commands);return h.json({ok:true});
+   const selected=JSON.stringify(ids),now=new Date().toISOString();
+   const valid=await q('SELECT COUNT(*) AS n FROM guest_members m JOIN guests g ON g.id=m.guest_id WHERE m.id IN (SELECT value FROM json_each(?)) AND m.event_id=? AND m.deleted_at IS NULL AND g.deleted_at IS NULL',selected,e.id).first();
+   if(Number(valid?.n)!==ids.length)return h.json({error:'Pessoa não encontrada.'},404);
+   await env.DB.batch([
+    q("UPDATE guest_members SET attendance_status=?,updated_at=?,qr_token=CASE WHEN ?='yes' THEN qr_token ELSE NULL END WHERE id IN (SELECT value FROM json_each(?)) AND event_id=? AND deleted_at IS NULL AND attendance_status<>?",status,now,status,selected,e.id,status),
+    q(`UPDATE guests SET
+     response_status=CASE WHEN EXISTS(SELECT 1 FROM guest_members m WHERE m.guest_id=guests.id AND m.deleted_at IS NULL AND m.attendance_status='yes') THEN 'yes'
+     WHEN EXISTS(SELECT 1 FROM guest_members m WHERE m.guest_id=guests.id AND m.deleted_at IS NULL AND m.attendance_status='pending') THEN 'pending' ELSE 'no' END,
+     qr_token=CASE WHEN EXISTS(SELECT 1 FROM guest_members m WHERE m.guest_id=guests.id AND m.deleted_at IS NULL AND m.attendance_status='yes') THEN qr_token ELSE NULL END,
+     responded_at=CASE WHEN ?='pending' THEN responded_at ELSE ? END,updated_at=?
+     WHERE id IN (SELECT guest_id FROM guest_members WHERE id IN (SELECT value FROM json_each(?)) AND event_id=?) AND event_id=? AND deleted_at IS NULL`,status,now,now,selected,e.id,e.id)
+   ]);return h.json({ok:true});
   }
   if(method==='POST'&&action==='ages'){
    const b=await h.bodyJson(request),a=b.cutoffs;
