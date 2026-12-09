@@ -24,7 +24,8 @@ export async function planningRoutes(request,env,url,h){
    const tables=await rows('SELECT t.id,t.name,t.capacity,(SELECT COUNT(*) FROM rsvp_seats s WHERE s.table_id=t.id) AS occupied FROM rsvp_tables t WHERE event_id=? ORDER BY name COLLATE NOCASE',e.id);
    const seats=await rows('SELECT s.member_id,s.table_id FROM rsvp_seats s JOIN rsvp_tables t ON t.id=s.table_id WHERE t.event_id=?',e.id);
    const ages=await q('SELECT cutoffs FROM rsvp_age_ranges WHERE event_id=?',e.id).first();
-   return h.json({tables,seats,cutoffs:ages?JSON.parse(ages.cutoffs):[2,5,9,12,17]});
+   const changes=await rows('SELECT h.member_id,MAX(h.id) AS version,MAX(h.changed_at) AS changed_at FROM rsvp_member_history h JOIN guest_members m ON m.id=h.member_id JOIN guests g ON g.id=m.guest_id WHERE m.event_id=? AND m.deleted_at IS NULL AND g.deleted_at IS NULL GROUP BY h.member_id',e.id);
+   return h.json({tables,seats,changes,cutoffs:ages?JSON.parse(ages.cutoffs):[2,5,9,12,17]});
   }
   if(method==='POST'&&action==='tables'){
    const b=await h.bodyJson(request),name=String(b.name||'').trim(),capacity=Number(b.capacity);
