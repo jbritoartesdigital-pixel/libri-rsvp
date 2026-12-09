@@ -11,7 +11,7 @@ concurrency:
 jobs:
   release:
     if: >-
-      ${{ github.event_name == 'push' && github.event.head_commit.message == 'release: rsvp-guest-planning-verified-20261209' }}
+      ${{ github.event_name == 'push' && github.event.head_commit.message == 'release: rsvp-guest-planning-clean-20261209' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -30,7 +30,7 @@ jobs:
           npm install --prefix /tmp/libri-browser-deps --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.58.2
           ln -s /tmp/libri-browser-deps/node_modules/playwright node_modules/playwright
           node tests/etapa2-browser.mjs
-      # One-time release only. Migration 0008 and recovery point verified on RSVP D1
+      # UI refinement, no additional migration. Migration 0008 and recovery point verified on RSVP D1
       # by libri-pedidos run 48344192557, commit f3c571aa121db060083be75bd33361adb5fe7b74.
       - name: Confirmar migração RSVP já verificada
         run: |
