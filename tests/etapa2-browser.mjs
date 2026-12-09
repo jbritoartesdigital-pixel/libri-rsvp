@@ -106,7 +106,7 @@ async function testPlanning(browser){
  const page=await ctx.newPage(),errors=[];
  page.on('pageerror',e=>errors.push(e.message));
  const event={id:'e1',title:'Festa teste',event_date:'2026-12-20',rsvp_mode:'list',list_behavior:'strict',status:'active',extra_fields:{child_age:true},people_registered:2,people_confirmed:2,adults_confirmed:2,people_pending:0};
- const guests=[{id:'g1',primary_name:'Ana',group_label:'Família Ana',response_status:'yes',members:[{id:'a',name:'Ana',person_type:'adult',attendance_status:'yes'},{id:'b',name:'Bia',person_type:'adult',attendance_status:'yes'}]}];
+ const guests=[{id:'g1',primary_name:'Ana',group_label:'Família Ana',response_status:'yes',members:[{id:'a',name:'Ana',person_type:'adult',attendance_status:'yes'},{id:'b',name:'Bia',person_type:'adult',attendance_status:'pending'}]}];
  const data={tables:[],seats:[],changes:[],cutoffs:[2,5,9,12,17]};
  const summary={...event,people_no:0,child_age_bands:{}};
  await page.route('**/api/admin/events**',async r=>{
@@ -117,7 +117,7 @@ async function testPlanning(browser){
   else if(p.endsWith('/guests'))result={guests,counts:{total:2,adults:2,children:0,families:1,yes:2,pending:0,no:0}};
   else if(p.endsWith('/planning/table-batch')&&method==='POST'){data.tables=Array.from({length:body.quantity},(_,i)=>({id:'t'+i,name:'Mesa '+(i+1),capacity:body.capacity,occupied:0}));result={ok:true};}
   else if(p.endsWith('/planning/seats')&&method==='POST'){for(const id of body.members){data.seats=data.seats.filter(s=>s.member_id!==id);if(body.table)data.seats.push({member_id:id,table_id:body.table});}data.tables.forEach(t=>t.occupied=data.seats.filter(s=>s.table_id===t.id).length);result={ok:true};}
-  else if(p.endsWith('/planning/roster')){const members=guests.flatMap(g=>g.members.map(m=>({...m,family:g.group_label,table_id:data.seats.find(s=>s.member_id===m.id)?.table_id||null})));result={members,confirmed:members.length,unassigned:members.filter(m=>!m.table_id).length,pending:0};}
+  else if(p.endsWith('/planning/roster')){const members=guests.flatMap(g=>g.members.map(m=>({...m,family:g.group_label,table_id:data.seats.find(s=>s.member_id===m.id)?.table_id||null})));result={members,confirmed:members.filter(m=>m.attendance_status==='yes').length,eligible:members.length,unassigned:members.filter(m=>!m.table_id).length,pending:members.filter(m=>m.attendance_status==='pending').length};}
   else if(p.endsWith('/planning/history'))result={history:[]};
   else if(p.endsWith('/planning'))result=data;
   await r.fulfill({json:result});
