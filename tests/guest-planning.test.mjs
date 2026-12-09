@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {DatabaseSync} from 'node:sqlite';
 import worker from '../src/index.js';
-import {memberSummary,ageBands} from '../public/guest-planning.js';
+import {memberSummary,ageBands,groupSeatingFamilies} from '../public/guest-planning.js';
 const origin='https://rsvp.example.test';
 async function fixture(){
  const db=new DatabaseSync(':memory:'); db.exec('PRAGMA foreign_keys=ON');
@@ -120,3 +120,5 @@ test('pending seating reserves places without confirming anyone and releases on 
  assert.equal((await x.admin('e1/planning/status','POST',{members:[b],status:'no'})).status,200);
  assert.equal((await(await x.admin('e1/planning')).json()).seats.length,1);
 });
+
+ test('seating groups keep identical family names separate and group by stable ID',()=>{const groups=groupSeatingFamilies([{id:'a',family_id:'g1',family:'Silva',name:'Ana'},{id:'b',family_id:'g2',family:'Silva',name:'Bia'},{id:'c',family_id:'g1',family:'Silva',name:'Caio'}]);assert.equal(groups.length,2);assert.deepEqual(groups.map(g=>g.members.map(m=>m.id)),[['a','c'],['b']]);});

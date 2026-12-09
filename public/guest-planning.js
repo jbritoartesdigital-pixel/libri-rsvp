@@ -11,6 +11,16 @@ export function ageBands(members,cutoffs=[2,5,9,12,17]){
  result[index<0?result.length-1:index].count++;}
  return result;
 }
+// Household identity, never the display name: names can coincide.
+export function groupSeatingFamilies(members){
+ const groups=new Map();
+ for(const m of members){
+  const key=m.family_id||m.id;
+  if(!groups.has(key))groups.set(key,{id:key,name:m.family||m.name,members:[]});
+  groups.get(key).members.push(m);
+ }
+ return [...groups.values()].sort((a,b)=>a.name.localeCompare(b.name,'pt-BR',{sensitivity:'base'})||String(a.id).localeCompare(String(b.id)));
+}
 export function guestPlanning({root,event,base,canManage,canExport,L,api,modal,toast,esc,tr,attendanceLabel,refresh}){
  let data=null;let baseline=0;let latest=0;let initialized=false;let version=0;
  const storageKey='libri-rsvp-seen-'+event.id;
@@ -86,19 +96,29 @@ export function guestPlanning({root,event,base,canManage,canExport,L,api,modal,t
     const seated=roster.members.filter(m=>m.table_id===id),available=roster.members.filter(m=>!m.table_id);
     const remaining=Math.max(0,table.capacity-seated.length);
     selected=new Set([...selected].filter(mid=>available.some(m=>m.id===mid)));
-    const filtered=available.filter(m=>(m.name+' '+m.family).toLocaleLowerCase(L).includes(search.toLocaleLowerCase(L)));
+    const query=search.trim().toLocaleLowerCase(L);
+    const groups=groupSeatingFamilies(available).filter(g=>!query||g.name.toLocaleLowerCase(L).includes(query)||g.members.some(m=>m.name.toLocaleLowerCase(L).includes(query)));
+    const personRow=m=>'<label class="seating-person">'+(canManage?'<input type="checkbox" data-seat-person value="'+esc(m.id)+'" '+(selected.has(m.id)?'checked':'')+' '+(!remaining?'disabled':'')+'>':'')+'<span><strong>'+esc(m.name)+'</strong><small>'+esc(say(m.attendance_status))+'</small></span></label>';
+    const groupRow=g=>'<div class="seating-family"><div class="seating-family-head">'+(canManage&&g.members.length>1?'<input type="checkbox" data-seat-family value="'+esc(g.id)+'" aria-label="'+esc(t('Selecionar família ','Select household ')+g.name)+'" '+(g.members.every(m=>selected.has(m.id))?'checked':'')+' '+(!remaining?'disabled':'')+'>':'')+'<div><strong>'+esc(g.name)+'</strong><small>'+g.members.length+' '+t(g.members.length===1?'pessoa sem mesa':'pessoas sem mesa',g.members.length===1?'unassigned guest':'unassigned guests')+'</small></div></div>'+g.members.map(personRow).join('')+'</div>';
     host.innerHTML='<button type="button" class="btn secondary small" id="backToMap">'+t('‹ Voltar ao mapa','‹ Back to map')+'</button><div class="section-title seating-table-heading"><div><h3>'+esc(table.name)+'</h3><span class="subtle">'+seated.length+'/'+table.capacity+' '+t('lugares ocupados','seats occupied')+' · '+remaining+' '+t('livres','free')+'</span></div>'+(canManage?btn(t('Editar','Edit'),'editTable'):'')+'</div>'+
      '<div class="seating-feedback '+(failed?'error':'')+'" role="status" '+(!feedback&&!working?'hidden':'')+'>'+esc(working?t('Salvando…','Saving…'):feedback)+'</div>'+
-     (seated.length?'<details class="seated-people"><summary>'+t('Nesta mesa','At this table')+' ('+seated.length+')</summary>'+seated.map(m=>'<div class="seating-person"><span><strong>'+esc(m.name)+'</strong><small>'+esc(say(m.attendance_status))+'</small></span>'+(canManage?'<button type="button" class="btn secondary small" data-remove-seat="'+esc(m.id)+'">'+t('Retirar','Remove')+'</button>':'')+'</div>').join('')+'</details>':'')+
+     (seated.length?'<details class="seated-people"><summary>'+t('Nesta mesa','At this table')+' ('+seated.length+')</summary>'+groupSeatingFamilies(seated).map(g=>'<div class="seating-family"><div class="seating-family-head"><div><strong>'+esc(g.name)+'</strong><small>'+g.members.length+' '+t('nesta mesa','at this table')+'</small></div></div>'+g.members.map(m=>'<div class="seating-person"><span><strong>'+esc(m.name)+'</strong><small>'+esc(say(m.attendance_status))+'</small></span>'+(canManage?'<button type="button" class="btn secondary small" data-remove-seat="'+esc(m.id)+'">'+t('Retirar','Remove')+'</button>':'')+'</div>').join('')+'</div>').join('')+'</details>':'')+
      '<section class="seating-roster"><div class="section-title"><div><h3>'+t('Convidados sem mesa','Unassigned guests')+'</h3><span class="subtle">'+available.length+' '+t('disponíveis','available')+'</span></div></div>'+
-     (available.length?'<input id="seatSearch" placeholder="'+t('Buscar nome ou família','Find name or family')+'" value="'+esc(search)+'" autocomplete="off"><div class="planning-person-list" id="seatRoster">'+(filtered.length?filtered.map(m=>'<label class="seating-person">'+(canManage?'<input type="checkbox" data-seat-person value="'+esc(m.id)+'" '+(selected.has(m.id)?'checked':'')+' '+(!remaining?'disabled':'')+'>':'')+'<span><strong>'+esc(m.name)+'</strong><small>'+esc(m.family)+' · '+esc(say(m.attendance_status))+'</small></span></label>').join(''):'<p class="subtle">'+t('Nenhum resultado.','No results.')+'</p>')+'</div>':'<div class="empty">'+t('Nenhum convidado disponível está sem mesa.','No available guests are unassigned.')+'</div>')+
+     (available.length?'<input id="seatSearch" placeholder="'+t('Buscar nome ou família','Find name or family')+'" value="'+esc(search)+'" autocomplete="off"><div class="planning-person-list" id="seatRoster">'+(groups.length?groups.map(groupRow).join(''):'<p class="subtle">'+t('Nenhum resultado.','No results.')+'</p>')+'</div>':'<div class="empty">'+t('Nenhum convidado disponível está sem mesa.','No available guests are unassigned.')+'</div>')+
      (canManage&&available.length?'<div class="seating-selection"><span id="seatSelectedCount">'+selected.size+' '+t('selecionados','selected')+'</span><button class="btn block" type="button" id="assignToTable" '+(!selected.size||selected.size>remaining||working?'disabled':'')+'>'+t('Adicionar à ','Add to ')+esc(table.name)+'</button></div>':'')+
      (!remaining?'<p class="subtle">'+t('Mesa completa. Retire alguém ou altere a capacidade.','Table full. Remove someone or change capacity.')+'</p>':'')+'</section>';
     host.querySelector('#backToMap').onclick=()=>{if(!working)draw();};
     const field=host.querySelector('#seatSearch');if(field)field.oninput=()=>{search=field.value;const pos=field.selectionStart;render();const next=host.querySelector('#seatSearch');next.focus();next.setSelectionRange(pos,pos);};
     if(!canManage)return;
-    const updateSelection=()=>{const count=host.querySelector('#seatSelectedCount'),button=host.querySelector('#assignToTable');if(count)count.textContent=selected.size+' '+t('selecionados','selected');if(button)button.disabled=!selected.size||selected.size>remaining||working;};
+    const updateSelection=()=>{const count=host.querySelector('#seatSelectedCount'),button=host.querySelector('#assignToTable');if(count)count.textContent=selected.size+' '+t('selecionados','selected');if(button)button.disabled=!selected.size||selected.size>remaining||working;host.querySelectorAll('[data-seat-family]').forEach(i=>{const g=groups.find(g=>String(g.id)===i.value);if(!g)return;const n=g.members.filter(m=>selected.has(m.id)).length;i.checked=n===g.members.length;i.indeterminate=n>0&&n<g.members.length;});};
     host.querySelectorAll('[data-seat-person]').forEach(i=>i.onchange=()=>{if(i.checked&&selected.size>=remaining){i.checked=false;toast(t('Não há mais lugares disponíveis nesta mesa.','No more available seats at this table.'),true);return;}i.checked?selected.add(i.value):selected.delete(i.value);updateSelection();});
+    host.querySelectorAll('[data-seat-family]').forEach(i=>i.onchange=()=>{
+     const g=groups.find(g=>String(g.id)===i.value);if(!g)return;
+     if(i.checked&&g.members.filter(m=>!selected.has(m.id)).length>remaining-selected.size){toast(t('A família não cabe inteira. Selecione os integrantes individualmente.','The entire household does not fit. Select individual guests.'),true);updateSelection();return;}
+     for(const m of g.members)i.checked?selected.add(m.id):selected.delete(m.id);
+     host.querySelectorAll('[data-seat-person]').forEach(p=>p.checked=selected.has(p.value));updateSelection();
+    });
+    updateSelection();
     async function mutate(fn,message){
      if(working)return;working=true;feedback='';failed=false;render();
      try{await fn();const [p,r]=await Promise.all([api(base+'/planning'),api(base+'/planning/roster')]);if(!Array.isArray(r.members)||!Array.isArray(p.tables))throw Error(t('Não foi possível atualizar a lista.','Could not refresh the list.'));snapshot=p;roster=r;selected.clear();feedback=message;}

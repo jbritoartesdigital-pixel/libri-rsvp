@@ -24,7 +24,7 @@ export async function planningRoutes(request,env,url,h){
    // Read the same active individual records used by the attendance summary.
    // A single flat query avoids guest-list hydration/filtering and includes
    // people whose household has a mixture of response statuses.
-   const members=await rows(`SELECT m.id,m.name,m.person_type,m.attendance_status,
+   const members=await rows(`SELECT m.id,m.guest_id AS family_id,m.name,m.person_type,m.attendance_status,
     COALESCE(NULLIF(g.group_label,''),g.primary_name) AS family,
     t.id AS table_id
     FROM guest_members m JOIN guests g ON g.id=m.guest_id AND g.event_id=m.event_id

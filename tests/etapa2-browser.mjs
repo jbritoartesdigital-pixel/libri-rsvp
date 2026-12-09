@@ -117,7 +117,7 @@ async function testPlanning(browser){
   else if(p.endsWith('/guests'))result={guests,counts:{total:2,adults:2,children:0,families:1,yes:2,pending:0,no:0}};
   else if(p.endsWith('/planning/table-batch')&&method==='POST'){data.tables=Array.from({length:body.quantity},(_,i)=>({id:'t'+i,name:'Mesa '+(i+1),capacity:body.capacity,occupied:0}));result={ok:true};}
   else if(p.endsWith('/planning/seats')&&method==='POST'){for(const id of body.members){data.seats=data.seats.filter(s=>s.member_id!==id);if(body.table)data.seats.push({member_id:id,table_id:body.table});}data.tables.forEach(t=>t.occupied=data.seats.filter(s=>s.table_id===t.id).length);result={ok:true};}
-  else if(p.endsWith('/planning/roster')){const members=guests.flatMap(g=>g.members.map(m=>({...m,family:g.group_label,table_id:data.seats.find(s=>s.member_id===m.id)?.table_id||null})));result={members,confirmed:members.filter(m=>m.attendance_status==='yes').length,eligible:members.length,unassigned:members.filter(m=>!m.table_id).length,pending:members.filter(m=>m.attendance_status==='pending').length};}
+  else if(p.endsWith('/planning/roster')){const members=guests.flatMap(g=>g.members.map(m=>({...m,family_id:g.id,family:g.group_label,table_id:data.seats.find(s=>s.member_id===m.id)?.table_id||null})));result={members,confirmed:members.filter(m=>m.attendance_status==='yes').length,eligible:members.length,unassigned:members.filter(m=>!m.table_id).length,pending:members.filter(m=>m.attendance_status==='pending').length};}
   else if(p.endsWith('/planning/history'))result={history:[]};
   else if(p.endsWith('/planning'))result=data;
   await r.fulfill({json:result});
@@ -151,7 +151,12 @@ async function testPlanning(browser){
   await page.locator('[data-map-table="t0"]').click();
   await page.locator('#assignToTable').waitFor();
   assert.equal(await page.locator('[data-seat-person]').count(),2);
+  assert.equal(await page.locator('#seatRoster .seating-family').count(),1);
+  await page.locator('[data-seat-family]').check();
+  assert.equal(await page.locator('[data-seat-person]:checked').count(),2);
+  await page.locator('[data-seat-family]').uncheck();
   await page.locator('[data-seat-person]').first().check();
+  assert.equal(await page.locator('[data-seat-family]').evaluate(e=>e.indeterminate),true);
   await page.locator('#assignToTable').click();
   await page.waitForFunction(()=>document.querySelector('.seating-table-heading')?.textContent?.includes('1/4'));
   assert.equal(data.seats.length,1);
