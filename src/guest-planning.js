@@ -1,6 +1,6 @@
 // Private event planning; public confirmation unchanged.
 export async function planningRoutes(request,env,url,h){
- const match=url.pathname.match(/^\/api\/(admin\/events|client)\/([^/]+)\/planning(?:\/(tables|seats|history|ages))?$/);
+ const match=url.pathname.match(/^\/api\/(admin\/events|client)\/([^/]+)\/planning(?:\/(tables|seats|history|ages|status))?$/);
  if(!match)return null;
  const admin=match[1]==='admin/events',key=decodeURIComponent(match[2]),action=match[3]||'',method=request.method;
  const e=admin?await h.getEvent(env,key):await h.getEventByClientToken(env,key);
@@ -48,6 +48,24 @@ export async function planningRoutes(request,env,url,h){
    }
    await env.DB.batch(commands);return h.json({ok:true});
   }
+  if(method==='POST'&&action==='status'){
+   const b=await h.bodyJson(request),ids=Array.isArray(b.members)?[...new Set(b.members.map(String))]:[],status=String(b.status||'');
+   if(!ids.length||ids.length>80||!['yes','no','pending'].includes(status))return h.json({error:'Seleção ou situação inválida.'},400);
+   const commands=[],groups=new Set(),now=new Date().toISOString();
+   for(const id of ids){
+    const member=await q('SELECT m.guest_id FROM guest_members m JOIN guests g ON g.id=m.guest_id WHERE m.id=? AND m.event_id=? AND m.deleted_at IS NULL AND g.deleted_at IS NULL',id,e.id).first();
+    if(!member)return h.json({error:'Pessoa não encontrada.'},404);
+    groups.add(member.guest_id);
+    commands.push(q("UPDATE guest_members SET attendance_status=?,updated_at=?,qr_token=CASE WHEN ?='yes' THEN qr_token ELSE NULL END WHERE id=? AND event_id=? AND deleted_at IS NULL AND attendance_status<>?",status,now,status,id,e.id,status));
+   }
+   for(const id of groups)commands.push(q(`UPDATE guests SET
+    response_status=CASE WHEN EXISTS(SELECT 1 FROM guest_members m WHERE m.guest_id=guests.id AND m.deleted_at IS NULL AND m.attendance_status='yes') THEN 'yes'
+    WHEN EXISTS(SELECT 1 FROM guest_members m WHERE m.guest_id=guests.id AND m.deleted_at IS NULL AND m.attendance_status='pending') THEN 'pending' ELSE 'no' END,
+    qr_token=CASE WHEN EXISTS(SELECT 1 FROM guest_members m WHERE m.guest_id=guests.id AND m.deleted_at IS NULL AND m.attendance_status='yes') THEN qr_token ELSE NULL END,
+    responded_at=CASE WHEN ?='pending' THEN responded_at ELSE ? END,updated_at=?
+    WHERE id=? AND event_id=? AND deleted_at IS NULL`,status,now,now,id,e.id));
+   await env.DB.batch(commands);return h.json({ok:true});
+  }
   if(method==='POST'&&action==='ages'){
    const b=await h.bodyJson(request),a=b.cutoffs;
    if(!Array.isArray(a)||!a.length||a.length>10||a.at(-1)!==17||a.some((v,i)=>!Number.isInteger(v)||v<0||v>17||(i>0&&v<=a[i-1])))return h.json({error:'Informe limites crescentes de 0 a 17, terminando em 17.'},400);
@@ -55,6 +73,7 @@ export async function planningRoutes(request,env,url,h){
   }
   return h.json({error:'Rota não encontrada.'},404);
  }catch(err){
+  if(/CAPACITY_FULL/.test(String(err)))return h.json({error:'A capacidade do evento foi atingida.'},409);
   if(/TABLE_FULL/.test(String(err)))return h.json({error:'A mesa não tem lugares suficientes.'},409);
   if(/INVALID_SEAT/.test(String(err)))return h.json({error:'Atribua apenas pessoas confirmadas.'},409);
   if(/UNIQUE constraint/.test(String(err)))return h.json({error:'Já existe uma mesa com esse nome.'},409);
