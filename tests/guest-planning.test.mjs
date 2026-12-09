@@ -7,7 +7,7 @@ import {memberSummary,ageBands} from '../public/guest-planning.js';
 const origin='https://rsvp.example.test';
 async function fixture(){
  const db=new DatabaseSync(':memory:'); db.exec('PRAGMA foreign_keys=ON');
- for(const name of ['0001_init.sql','0002_v1.sql','0003_v2.sql','0004_guest_type_limits.sql','0005_import_passkeys_checkin.sql','0006_live_scanner_retention.sql','0007_child_ages.sql','0008_guest_planning.sql'])db.exec(readFileSync(new URL('../migrations/'+name,import.meta.url),'utf8'));
+ for(const name of ['0001_init.sql','0002_v1.sql','0003_v2.sql','0004_guest_type_limits.sql','0005_import_passkeys_checkin.sql','0006_live_scanner_retention.sql','0007_child_ages.sql','0008_guest_planning.sql','0009_pending_seating.sql'])db.exec(readFileSync(new URL('../migrations/'+name,import.meta.url),'utf8'));
  const binding={prepare(sql){const s=db.prepare(sql);const bound=args=>({first:async()=>s.get(...args)||null,all:async()=>({results:s.all(...args)}),run:async()=>({meta:{changes:s.run(...args).changes}})});return{...bound([]),bind(...args){return bound(args)}}},async batch(statements){db.exec('BEGIN');try{const r=[];for(const s of statements)r.push(await s.run());db.exec('COMMIT');return r;}catch(e){db.exec('ROLLBACK');throw e;}}};
  const env={DB:binding,ADMIN_PASSWORD:'fixture-password',SESSION_SECRET:'fixture-secret-not-used-in-production'};
  const stamp='2026-10-14T10:00:00Z';
@@ -89,16 +89,34 @@ test('seating roster reads individual confirmations independently of family and 
  await x.create('e2',[{name:'Outro evento',person_type:'adult',attendance_status:'yes'}]);
  const a=g.members[0].id,b=g.members[1].id;
  let r=await(await x.admin('e1/planning/roster')).json();
- assert.equal(r.confirmed,2);assert.equal(r.unassigned,2);assert.equal(r.pending,1);
- assert.deepEqual(r.members.map(m=>m.id),[a,b]);
+ assert.equal(r.confirmed,2);assert.equal(r.unassigned,3);assert.equal(r.eligible,3);assert.equal(r.pending,1);
+ assert.deepEqual(r.members.map(m=>m.id),[a,b,g.members[2].id]);
  await x.admin('e1/planning/table-batch','POST',{quantity:2});
  const [table]=(await(await x.admin('e1/planning')).json()).tables;
  assert.equal((await x.admin('e1/planning/seats','POST',{table:table.id,members:[a]})).status,200);
  r=await(await x.admin('e1/planning/roster')).json();
- assert.equal(r.confirmed,2);assert.equal(r.unassigned,1);
+ assert.equal(r.confirmed,2);assert.equal(r.unassigned,2);
  assert.equal(r.members.find(m=>m.id===a).table_id,table.id);
  assert.equal(r.members.find(m=>m.id===b).table_id,null);
  assert.equal((await x.send('/api/admin/events/e1/planning/roster')).status,401);
  assert.equal((await x.admin('e1/planning/seats','POST',{table:null,members:[a]})).status,200);
- assert.equal((await(await x.admin('e1/planning/roster')).json()).unassigned,2);
+ assert.equal((await(await x.admin('e1/planning/roster')).json()).unassigned,3);
+});
+
+test('pending seating reserves places without confirming anyone and releases on refusal',async()=>{
+ const x=await fixture(),g=await x.create('e1',[{name:'Ana',person_type:'adult',attendance_status:'pending'},{name:'Bia',person_type:'child',attendance_status:'pending'},{name:'Caio',person_type:'adult',attendance_status:'no'}]);
+ const [a,b,c]=g.members.map(m=>m.id);
+ await x.admin('e1/planning/table-batch','POST',{quantity:1});
+ const table=(await(await x.admin('e1/planning')).json()).tables[0];
+ assert.equal((await x.admin('e1/planning/roster')).status,200);
+ assert.equal((await x.admin('e1/planning/seats','POST',{table:table.id,members:[a,b]})).status,200);
+ assert.equal((await x.admin('e1/planning/seats','POST',{table:table.id,members:[c]})).status,409);
+ let r=await(await x.admin('e1/planning/roster')).json();
+ assert.equal(r.confirmed,0);assert.equal(r.pending,2);assert.equal(r.unassigned,0);
+ assert.equal((await x.admin('e1/planning/status','POST',{members:[a],status:'yes'})).status,200);
+ assert.equal((await(await x.admin('e1/planning')).json()).seats.length,2);
+ assert.equal((await x.admin('e1/planning/status','POST',{members:[a],status:'pending'})).status,200);
+ assert.equal((await(await x.admin('e1/planning')).json()).seats.length,2);
+ assert.equal((await x.admin('e1/planning/status','POST',{members:[b],status:'no'})).status,200);
+ assert.equal((await(await x.admin('e1/planning')).json()).seats.length,1);
 });

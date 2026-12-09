@@ -33,8 +33,9 @@ export async function planningRoutes(request,env,url,h){
     WHERE m.event_id=? AND m.deleted_at IS NULL AND g.deleted_at IS NULL
     ORDER BY m.name COLLATE NOCASE,m.id`,e.id);
    const confirmed=members.filter(m=>m.attendance_status==='yes');
-   return h.json({members:confirmed,confirmed:confirmed.length,
-    unassigned:confirmed.filter(m=>!m.table_id).length,
+   const eligible=members.filter(m=>['yes','pending'].includes(m.attendance_status));
+   return h.json({members:eligible,confirmed:confirmed.length,eligible:eligible.length,
+    unassigned:eligible.filter(m=>!m.table_id).length,
     pending:members.filter(m=>m.attendance_status==='pending').length});
   }
   if(method==='GET'&&!action){
@@ -75,8 +76,8 @@ export async function planningRoutes(request,env,url,h){
    const valid=await q('SELECT COUNT(*) AS n FROM guest_members m JOIN guests g ON g.id=m.guest_id WHERE m.id IN (SELECT value FROM json_each(?)) AND m.event_id=? AND m.deleted_at IS NULL AND g.deleted_at IS NULL',selected,e.id).first();
    if(Number(valid?.n)!==ids.length)return h.json({error:'Pessoa não encontrada.'},404);
    if(table){
-    const confirmed=await q("SELECT COUNT(*) AS n FROM guest_members m JOIN guests g ON g.id=m.guest_id WHERE m.id IN (SELECT value FROM json_each(?)) AND m.event_id=? AND m.deleted_at IS NULL AND g.deleted_at IS NULL AND m.attendance_status='yes'",selected,e.id).first();
-    if(Number(confirmed?.n)!==ids.length)return h.json({error:'Selecione apenas pessoas confirmadas.'},409);
+    const eligible=await q("SELECT COUNT(*) AS n FROM guest_members m JOIN guests g ON g.id=m.guest_id WHERE m.id IN (SELECT value FROM json_each(?)) AND m.event_id=? AND m.deleted_at IS NULL AND g.deleted_at IS NULL AND m.attendance_status IN ('yes','pending')",selected,e.id).first();
+    if(Number(eligible?.n)!==ids.length)return h.json({error:'Selecione pessoas confirmadas ou aguardando resposta.'},409);
     // D1 executes batch atomically; avoid INSERT SELECT UPSERT portability issues
     // and ensure both capacity triggers and cross-event validation remain active.
     await env.DB.batch([
@@ -112,7 +113,7 @@ export async function planningRoutes(request,env,url,h){
  }catch(err){
   if(/CAPACITY_FULL/.test(String(err)))return h.json({error:'A capacidade do evento foi atingida.'},409);
   if(/TABLE_FULL/.test(String(err)))return h.json({error:'A mesa não tem lugares suficientes.'},409);
-  if(/INVALID_SEAT/.test(String(err)))return h.json({error:'Atribua apenas pessoas confirmadas.'},409);
+  if(/INVALID_SEAT/.test(String(err)))return h.json({error:'Atribua pessoas confirmadas ou aguardando resposta.'},409);
   if(/UNIQUE constraint/.test(String(err)))return h.json({error:'Já existe uma mesa com esse nome.'},409);
   console.warn('rsvp_planning_unavailable',err?.name);
   return h.json({error:'Planejamento indisponível. As confirmações continuam funcionando.'},503);
