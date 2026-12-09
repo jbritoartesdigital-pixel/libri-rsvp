@@ -1,6 +1,6 @@
 // Private event planning; public confirmation unchanged.
 export async function planningRoutes(request,env,url,h){
- const match=url.pathname.match(/^\/api\/(admin\/events|client)\/([^/]+)\/planning(?:\/(tables|seats|history|ages|status|table-batch))?$/);
+ const match=url.pathname.match(/^\/api\/(admin\/events|client)\/([^/]+)\/planning(?:\/(tables|seats|history|ages|status|table-batch|roster))?$/);
  if(!match)return null;
  const admin=match[1]==='admin/events',key=decodeURIComponent(match[2]),action=match[3]||'',method=request.method;
  const e=admin?await h.getEvent(env,key):await h.getEventByClientToken(env,key);
@@ -19,6 +19,23 @@ export async function planningRoutes(request,env,url,h){
    if(!valid)return h.json({error:'Pessoa não encontrada.'},404);
    const history=await rows('SELECT previous_status,new_status,changed_at FROM rsvp_member_history WHERE member_id=? ORDER BY id DESC LIMIT 100',member);
    return h.json({history,note:'Histórico individual a partir da ativação; respostas antigas não são reconstruídas.'});
+  }
+  if(method==='GET'&&action==='roster'){
+   // Read the same active individual records used by the attendance summary.
+   // A single flat query avoids guest-list hydration/filtering and includes
+   // people whose household has a mixture of response statuses.
+   const members=await rows(`SELECT m.id,m.name,m.person_type,m.attendance_status,
+    COALESCE(NULLIF(g.group_label,''),g.primary_name) AS family,
+    t.id AS table_id
+    FROM guest_members m JOIN guests g ON g.id=m.guest_id AND g.event_id=m.event_id
+    LEFT JOIN rsvp_seats s ON s.member_id=m.id
+    LEFT JOIN rsvp_tables t ON t.id=s.table_id AND t.event_id=m.event_id
+    WHERE m.event_id=? AND m.deleted_at IS NULL AND g.deleted_at IS NULL
+    ORDER BY m.name COLLATE NOCASE,m.id`,e.id);
+   const confirmed=members.filter(m=>m.attendance_status==='yes');
+   return h.json({members:confirmed,confirmed:confirmed.length,
+    unassigned:confirmed.filter(m=>!m.table_id).length,
+    pending:members.filter(m=>m.attendance_status==='pending').length});
   }
   if(method==='GET'&&!action){
    const tables=await rows('SELECT t.id,t.name,t.capacity,(SELECT COUNT(*) FROM rsvp_seats s WHERE s.table_id=t.id) AS occupied FROM rsvp_tables t WHERE event_id=? ORDER BY name COLLATE NOCASE',e.id);

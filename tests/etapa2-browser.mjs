@@ -117,6 +117,7 @@ async function testPlanning(browser){
   else if(p.endsWith('/guests'))result={guests,counts:{total:2,adults:2,children:0,families:1,yes:2,pending:0,no:0}};
   else if(p.endsWith('/planning/table-batch')&&method==='POST'){data.tables=Array.from({length:body.quantity},(_,i)=>({id:'t'+i,name:'Mesa '+(i+1),capacity:body.capacity,occupied:0}));result={ok:true};}
   else if(p.endsWith('/planning/seats')&&method==='POST'){for(const id of body.members){data.seats=data.seats.filter(s=>s.member_id!==id);if(body.table)data.seats.push({member_id:id,table_id:body.table});}data.tables.forEach(t=>t.occupied=data.seats.filter(s=>s.table_id===t.id).length);result={ok:true};}
+  else if(p.endsWith('/planning/roster')){const members=guests.flatMap(g=>g.members.map(m=>({...m,family:g.group_label,table_id:data.seats.find(s=>s.member_id===m.id)?.table_id||null})));result={members,confirmed:members.length,unassigned:members.filter(m=>!m.table_id).length,pending:0};}
   else if(p.endsWith('/planning/history'))result={history:[]};
   else if(p.endsWith('/planning'))result=data;
   await r.fulfill({json:result});
@@ -146,20 +147,31 @@ async function testPlanning(browser){
   await page.locator('#newTables button').click();
   await page.locator('[data-map-table]').nth(2).waitFor();
   assert.equal(await page.locator('[data-map-table]').count(),3);
+  assert.match(await page.locator('[data-unassigned-total]').textContent(),/2 sem mesa/);
   await page.locator('[data-map-table="t0"]').click();
   await page.locator('#assignToTable').waitFor();
+  assert.equal(await page.locator('[data-seat-person]').count(),2);
   await page.locator('[data-seat-person]').first().check();
   await page.locator('#assignToTable').click();
-  await page.waitForFunction(()=>document.querySelector('[data-map-table="t0"]')?.getAttribute('aria-label')?.includes('1/4'));
+  await page.waitForFunction(()=>document.querySelector('.seating-table-heading')?.textContent?.includes('1/4'));
   assert.equal(data.seats.length,1);
-  await page.locator('#addToTable').click();
+  assert.equal(await page.locator('[data-seat-person]').count(),1);
+  await page.locator('#backToMap').click();
+  assert.match(await page.locator('[data-unassigned-total]').textContent(),/1 sem mesa/);
+  await page.locator('[data-map-table="t0"]').click();
+  assert.equal(await page.locator('[data-seat-person]').count(),1);
   await page.locator('[data-seat-person]').first().check();
   await page.locator('#assignToTable').click();
-  await page.waitForFunction(()=>document.querySelector('[data-map-table="t0"]')?.getAttribute('aria-label')?.includes('2/4'));
-  assert.equal(await page.locator('#seatRoster .seating-person').count(),2);
-  await page.locator('[data-seat-person]').first().check();
+  await page.waitForFunction(()=>document.querySelector('.seating-table-heading')?.textContent?.includes('2/4'));
+  await page.locator('.seated-people summary').click();
+  await page.locator('[data-remove-seat]').first().click();
+  await page.waitForFunction(()=>document.querySelector('.seating-table-heading')?.textContent?.includes('1/4'));
+  await page.locator('#backToMap').click();
   await page.locator('[data-map-table="t1"]').click();
-  await page.waitForFunction(()=>document.querySelector('[data-map-table="t1"]')?.getAttribute('aria-label')?.includes('1/4'));
+  assert.equal(await page.locator('[data-seat-person]').count(),1);
+  await page.locator('[data-seat-person]').first().check();
+  await page.locator('#assignToTable').click();
+  await page.waitForFunction(()=>document.querySelector('.seating-table-heading')?.textContent?.includes('1/4') && document.querySelector('.seating-feedback')?.textContent?.includes('adicionados'));
   assert.equal(data.seats.length,2);
   for(const width of [320,390,412]){
    await page.setViewportSize({width,height:844});

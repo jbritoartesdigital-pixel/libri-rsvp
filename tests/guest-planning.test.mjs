@@ -80,3 +80,25 @@ test('four-seat defaults, idempotent assignments, transfers and full-table rollb
  assert.deepEqual(data.tables.map(t=>t.occupied),[3,2]);
  assert.equal(data.seats.length,5);
 });
+
+test('seating roster reads individual confirmations independently of family and guest-list hydration',async()=>{
+ const x=await fixture(),g=await x.create('e1',[
+  {name:'Ana',person_type:'adult',attendance_status:'yes'},
+  {name:'Bia',person_type:'child',attendance_status:'yes'},
+  {name:'Caio',person_type:'adult',attendance_status:'pending'}]);
+ await x.create('e2',[{name:'Outro evento',person_type:'adult',attendance_status:'yes'}]);
+ const a=g.members[0].id,b=g.members[1].id;
+ let r=await(await x.admin('e1/planning/roster')).json();
+ assert.equal(r.confirmed,2);assert.equal(r.unassigned,2);assert.equal(r.pending,1);
+ assert.deepEqual(r.members.map(m=>m.id),[a,b]);
+ await x.admin('e1/planning/table-batch','POST',{quantity:2});
+ const [table]=(await(await x.admin('e1/planning')).json()).tables;
+ assert.equal((await x.admin('e1/planning/seats','POST',{table:table.id,members:[a]})).status,200);
+ r=await(await x.admin('e1/planning/roster')).json();
+ assert.equal(r.confirmed,2);assert.equal(r.unassigned,1);
+ assert.equal(r.members.find(m=>m.id===a).table_id,table.id);
+ assert.equal(r.members.find(m=>m.id===b).table_id,null);
+ assert.equal((await x.send('/api/admin/events/e1/planning/roster')).status,401);
+ assert.equal((await x.admin('e1/planning/seats','POST',{table:null,members:[a]})).status,200);
+ assert.equal((await(await x.admin('e1/planning/roster')).json()).unassigned,2);
+});
