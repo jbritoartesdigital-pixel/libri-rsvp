@@ -1,0 +1,63 @@
+// Private event planning; public confirmation unchanged.
+export async function planningRoutes(request,env,url,h){
+ const match=url.pathname.match(/^\/api\/(admin\/events|client)\/([^/]+)\/planning(?:\/(tables|seats|history|ages))?$/);
+ if(!match)return null;
+ const admin=match[1]==='admin/events',key=decodeURIComponent(match[2]),action=match[3]||'',method=request.method;
+ const e=admin?await h.getEvent(env,key):await h.getEventByClientToken(env,key);
+ if(!e)return h.json({error:'Evento não encontrado.'},404);
+ if(method!=='GET'){
+  if(request.headers.get('Origin')&&request.headers.get('Origin')!==url.origin)return h.json({error:'Origem inválida.'},403);
+  if(!admin)h.requireClientPermission(e,'manage_guests');
+  if(e.archived_at)return h.json({error:'Evento arquivado.'},409);
+ }
+ const q=(s,...args)=>env.DB.prepare(s).bind(...args);
+ const rows=async(s,...args)=>(await q(s,...args).all()).results||[];
+ try{
+  if(method==='GET'&&action==='history'){
+   const member=String(url.searchParams.get('member')||'');
+   const valid=await q('SELECT m.id FROM guest_members m JOIN guests g ON g.id=m.guest_id WHERE m.id=? AND m.event_id=? AND m.deleted_at IS NULL AND g.deleted_at IS NULL',member,e.id).first();
+   if(!valid)return h.json({error:'Pessoa não encontrada.'},404);
+   const history=await rows('SELECT previous_status,new_status,changed_at FROM rsvp_member_history WHERE member_id=? ORDER BY id DESC LIMIT 100',member);
+   return h.json({history,note:'Histórico individual a partir da ativação; respostas antigas não são reconstruídas.'});
+  }
+  if(method==='GET'&&!action){
+   const tables=await rows('SELECT t.id,t.name,t.capacity,(SELECT COUNT(*) FROM rsvp_seats s WHERE s.table_id=t.id) AS occupied FROM rsvp_tables t WHERE event_id=? ORDER BY name COLLATE NOCASE',e.id);
+   const seats=await rows('SELECT s.member_id,s.table_id FROM rsvp_seats s JOIN rsvp_tables t ON t.id=s.table_id WHERE t.event_id=?',e.id);
+   const ages=await q('SELECT cutoffs FROM rsvp_age_ranges WHERE event_id=?',e.id).first();
+   return h.json({tables,seats,cutoffs:ages?JSON.parse(ages.cutoffs):[2,5,9,12,17]});
+  }
+  if(method==='POST'&&action==='tables'){
+   const b=await h.bodyJson(request),name=String(b.name||'').trim(),capacity=Number(b.capacity);
+   if(!name||name.length>60||!Number.isInteger(capacity)||capacity<1||capacity>500)return h.json({error:'Informe nome e capacidade de 1 a 500.'},400);
+   if(b.id){await q('UPDATE rsvp_tables SET name=?,capacity=? WHERE id=? AND event_id=?',name,capacity,String(b.id),e.id).run();}
+   else{await q('INSERT INTO rsvp_tables(id,event_id,name,capacity) VALUES(?,?,?,?)',crypto.randomUUID(),e.id,name,capacity).run();}
+   return h.json({ok:true});
+  }
+  if(method==='DELETE'&&action==='tables'){
+   const b=await h.bodyJson(request);await q('DELETE FROM rsvp_tables WHERE id=? AND event_id=?',String(b.id||''),e.id).run();return h.json({ok:true});
+  }
+  if(method==='POST'&&action==='seats'){
+   const b=await h.bodyJson(request),ids=Array.isArray(b.members)?[...new Set(b.members.map(String))]:[],table=b.table?String(b.table):null;
+   if(!ids.length||ids.length>80)return h.json({error:'Selecione de 1 a 80 pessoas.'},400);
+   if(table&&!await q('SELECT id FROM rsvp_tables WHERE id=? AND event_id=?',table,e.id).first())return h.json({error:'Mesa não encontrada.'},404);
+   const commands=[];
+   for(const id of ids){
+    if(!await q('SELECT m.id FROM guest_members m JOIN guests g ON g.id=m.guest_id WHERE m.id=? AND m.event_id=? AND m.deleted_at IS NULL AND g.deleted_at IS NULL',id,e.id).first())return h.json({error:'Pessoa não encontrada.'},404);
+    commands.push(table?q('INSERT INTO rsvp_seats(member_id,table_id) VALUES(?,?) ON CONFLICT(member_id) DO UPDATE SET table_id=excluded.table_id',id,table):q('DELETE FROM rsvp_seats WHERE member_id=?',id));
+   }
+   await env.DB.batch(commands);return h.json({ok:true});
+  }
+  if(method==='POST'&&action==='ages'){
+   const b=await h.bodyJson(request),a=b.cutoffs;
+   if(!Array.isArray(a)||!a.length||a.length>10||a.at(-1)!==17||a.some((v,i)=>!Number.isInteger(v)||v<0||v>17||(i>0&&v<=a[i-1])))return h.json({error:'Informe limites crescentes de 0 a 17, terminando em 17.'},400);
+   await q('INSERT INTO rsvp_age_ranges(event_id,cutoffs) VALUES(?,?) ON CONFLICT(event_id) DO UPDATE SET cutoffs=excluded.cutoffs',e.id,JSON.stringify(a)).run();return h.json({ok:true});
+  }
+  return h.json({error:'Rota não encontrada.'},404);
+ }catch(err){
+  if(/TABLE_FULL/.test(String(err)))return h.json({error:'A mesa não tem lugares suficientes.'},409);
+  if(/INVALID_SEAT/.test(String(err)))return h.json({error:'Atribua apenas pessoas confirmadas.'},409);
+  if(/UNIQUE constraint/.test(String(err)))return h.json({error:'Já existe uma mesa com esse nome.'},409);
+  console.warn('rsvp_planning_unavailable',err?.name);
+  return h.json({error:'Planejamento indisponível. As confirmações continuam funcionando.'},503);
+ }
+}
