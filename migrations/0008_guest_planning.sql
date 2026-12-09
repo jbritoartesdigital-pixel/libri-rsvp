@@ -37,3 +37,7 @@ END;
 CREATE TRIGGER IF NOT EXISTS rsvp_member_remove_seat AFTER UPDATE OF deleted_at ON guest_members WHEN NEW.deleted_at IS NOT NULL BEGIN DELETE FROM rsvp_seats WHERE member_id=NEW.id; END;
 CREATE TRIGGER IF NOT EXISTS rsvp_guest_remove_seat AFTER UPDATE OF deleted_at ON guests WHEN NEW.deleted_at IS NOT NULL BEGIN DELETE FROM rsvp_seats WHERE member_id IN (SELECT id FROM guest_members WHERE guest_id=NEW.id); END;
 CREATE TABLE IF NOT EXISTS rsvp_age_ranges(event_id TEXT PRIMARY KEY REFERENCES events(id) ON DELETE CASCADE, cutoffs TEXT NOT NULL);
+CREATE TRIGGER IF NOT EXISTS rsvp_planning_purge AFTER UPDATE OF guest_data_purged_at ON events WHEN NEW.guest_data_purged_at IS NOT NULL AND OLD.guest_data_purged_at IS NULL BEGIN
+ DELETE FROM rsvp_tables WHERE event_id=NEW.id;
+ DELETE FROM rsvp_age_ranges WHERE event_id=NEW.id;
+END;
