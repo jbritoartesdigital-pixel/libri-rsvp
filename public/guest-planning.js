@@ -12,7 +12,7 @@ export function ageBands(members,cutoffs=[2,5,9,12,17]){
  return result;
 }
 export function guestPlanning({root,event,base,canManage,canExport,L,api,modal,toast,esc,tr,attendanceLabel,refresh}){
- let data=null;let baseline=0;let latest=0;
+ let data=null;let baseline=0;let latest=0;let initialized=false;let version=0;
  const storageKey='libri-rsvp-seen-'+event.id;
  try{baseline=Number(localStorage.getItem(storageKey)||0);}catch{}
  const t=(a,b)=>tr(L,a,b),say=s=>attendanceLabel(s,L);
@@ -22,20 +22,21 @@ export function guestPlanning({root,event,base,canManage,canExport,L,api,modal,t
  const all=async()=>(await api(base+'/guests?q=&status=')).guests||[];
  const request=(route,body,method='POST')=>api(base+'/planning/'+route,{method,body:JSON.stringify(body)});
  async function load(){
-  try{data=await api(base+'/planning');latest=Math.max(0,...(data.changes||[]).map(x=>Number(x.version)||0));message.textContent='';}
-  catch{data=null;message.textContent=t('Mesas e histórico indisponíveis no momento.','Seating and history currently unavailable.');}
+  const loadVersion=++version;
+  try{const next=await api(base+'/planning');if(loadVersion!==version)return;data=next;latest=Math.max(0,...(data.changes||[]).map(x=>Number(x.version)||0));if(!initialized){initialized=true;try{localStorage.setItem(storageKey,String(latest));}catch{}}message.textContent='';}
+  catch{if(loadVersion!==version)return;data=null;message.textContent=t('Mesas e histórico indisponíveis no momento.','Seating and history currently unavailable.');}
  }
  function acknowledge(){try{localStorage.setItem(storageKey,String(latest));}catch{}baseline=latest;highlight();}
  function highlight(){
   const changes=new Map((data?.changes||[]).map(x=>[x.member_id,Number(x.version)]));
-  let count=0;
+  const count=[...changes.values()].filter(v=>v>baseline).length;
   root.querySelectorAll('[data-planning-member]').forEach(el=>{
    const changed=changes.has(el.dataset.planningMember)&&changes.get(el.dataset.planningMember)>baseline;
    el.classList.toggle('planning-new',changed);
    const flag=el.querySelector('.planning-change');if(flag)flag.hidden=!changed;
-   if(changed)count++;
+
   });
-  const b=root.querySelector('#markPlanningSeen');if(b){b.hidden=!count;b.textContent=t('Marcar alterações como vistas','Mark changes as seen');}
+  const b=root.querySelector('#markPlanningSeen');if(b){b.hidden=!count;b.textContent=t(count+' alterações · marcar vistas',count+' changes · mark seen');}
  }
  async function showHistory(member,name){
   try{const r=await api(base+'/planning/history?member='+encodeURIComponent(member));modal(t('Histórico de presença','Attendance history')+' · '+name,
@@ -47,7 +48,7 @@ export function guestPlanning({root,event,base,canManage,canExport,L,api,modal,t
  async function changeStatus(ids,status){
   if(!ids.length)return;
   if(!confirm(t('Alterar a presença de '+ids.length+' pessoa(s)?','Change attendance for '+ids.length+' guest(s)?')))return;
-  try{await request('status',{members:ids,status});await load();await refresh();toast(t('Presença atualizada.','Attendance updated.'));}
+  try{await request('status',{members:ids,status});await refresh();toast(t('Presença atualizada.','Attendance updated.'));}
   catch(e){toast(e.message,true);}
  }
  async function openTables(){
