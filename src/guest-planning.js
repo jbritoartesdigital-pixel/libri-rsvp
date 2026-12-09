@@ -1,6 +1,6 @@
 // Private event planning; public confirmation unchanged.
 export async function planningRoutes(request,env,url,h){
- const match=url.pathname.match(/^\/api\/(admin\/events|client)\/([^/]+)\/planning(?:\/(tables|seats|history|ages|status))?$/);
+ const match=url.pathname.match(/^\/api\/(admin\/events|client)\/([^/]+)\/planning(?:\/(tables|seats|history|ages|status|table-batch))?$/);
  if(!match)return null;
  const admin=match[1]==='admin/events',key=decodeURIComponent(match[2]),action=match[3]||'',method=request.method;
  const e=admin?await h.getEvent(env,key):await h.getEventByClientToken(env,key);
@@ -26,6 +26,19 @@ export async function planningRoutes(request,env,url,h){
    const ages=await q('SELECT cutoffs FROM rsvp_age_ranges WHERE event_id=?',e.id).first();
    const changes=await rows('SELECT h.member_id,MAX(h.id) AS version,MAX(h.changed_at) AS changed_at FROM rsvp_member_history h JOIN guest_members m ON m.id=h.member_id JOIN guests g ON g.id=m.guest_id WHERE m.event_id=? AND m.deleted_at IS NULL AND g.deleted_at IS NULL GROUP BY h.member_id',e.id);
    return h.json({tables,seats,changes,cutoffs:ages?JSON.parse(ages.cutoffs):[2,5,9,12,17]});
+  }
+  if(method==='POST'&&action==='table-batch'){
+   const b=await h.bodyJson(request),quantity=Number(b.quantity),capacity=Number(b.capacity);
+   if(!Number.isInteger(quantity)||quantity<1||quantity>50||!Number.isInteger(capacity)||capacity<1||capacity>500)return h.json({error:'Informe 1 a 50 mesas e 1 a 500 lugares por mesa.'},400);
+   const existing=await rows('SELECT name FROM rsvp_tables WHERE event_id=?',e.id);
+   const names=new Set(existing.map(x=>x.name.toLowerCase()));
+   let n=1;const statements=[];
+   for(let i=0;i<quantity;i++){
+    while(names.has(('Mesa '+n).toLowerCase()))n++;
+    const name='Mesa '+n++;names.add(name.toLowerCase());
+    statements.push(q('INSERT INTO rsvp_tables(id,event_id,name,capacity) VALUES(?,?,?,?)',crypto.randomUUID(),e.id,name,capacity));
+   }
+   await env.DB.batch(statements);return h.json({ok:true,created:quantity});
   }
   if(method==='POST'&&action==='tables'){
    const b=await h.bodyJson(request),name=String(b.name||'').trim(),capacity=Number(b.capacity);
