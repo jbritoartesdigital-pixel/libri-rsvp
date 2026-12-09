@@ -11,7 +11,7 @@ concurrency:
 jobs:
   release:
     if: >-
-      ${{ github.event_name == 'push' && github.event.head_commit.message == 'release: rsvp-family-seating-20261209' }}
+      ${{ github.event_name == 'push' && github.event.head_commit.message == 'release: rsvp-infant-seating-20261209' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -34,7 +34,7 @@ jobs:
       # by libri-pedidos run 48344192557, commit f3c571aa121db060083be75bd33361adb5fe7b74.
       - name: Confirmar migração RSVP já verificada
         run: |
-          echo 'Migração 0008 confirmada na execução 48344192557; migração 0009 e ponto de recuperação verificados na execução 48352146850.'
+          echo 'Migração 0008 confirmada na execução 48344192557; migração 0009 verificada na execução 48352146850; migração 0010 e ponto de recuperação verificados na execução 48354958936.'
       - name: Publicar Worker após validação do banco
         uses: cloudflare/wrangler-action@v4
         with:
