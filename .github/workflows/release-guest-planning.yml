@@ -11,7 +11,7 @@ concurrency:
 jobs:
   release:
     if: >-
-      ${{ github.event_name == 'push' && github.event.head_commit.message == 'release: rsvp-four-seats-20261209' }}
+      ${{ github.event_name == 'push' && github.event.head_commit.message == 'release: rsvp-unassigned-roster-20261209' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
