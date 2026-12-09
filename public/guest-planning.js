@@ -38,13 +38,6 @@ export function guestPlanning({root,event,base,canManage,canExport,L,api,modal,t
   });
   const b=root.querySelector('#markPlanningSeen');if(b){b.hidden=!count;b.textContent=t(count+' alterações · marcar vistas',count+' changes · mark seen');}
  }
- async function showHistory(member,name){
-  try{const r=await api(base+'/planning/history?member='+encodeURIComponent(member));modal(t('Histórico de presença','Attendance history')+' · '+name,
-    '<p class="subtle">'+t('Registros a partir da ativação deste recurso.','Records since this feature was activated.')+'</p>'+
-    (r.history||[]).map(h=>'<div class="notice" style="margin:8px 0"><strong>'+esc(h.previous_status?say(h.previous_status)+' → ':'')+esc(say(h.new_status))+'</strong><div class="subtle">'+esc(new Date(h.changed_at).toLocaleString(L==='en'?'en-US':'pt-BR'))+'</div></div>').join('')+
-    (!(r.history||[]).length?'<p class="subtle">'+t('Ainda não há alterações registradas.','No changes recorded yet.')+'</p>':''));
-  }catch(e){toast(e.message,true);}
- }
  async function changeStatus(ids,status){
   if(!ids.length)return;
   if(!confirm(t('Alterar a presença de '+ids.length+' pessoa(s)?','Change attendance for '+ids.length+' guest(s)?')))return;
@@ -53,31 +46,52 @@ export function guestPlanning({root,event,base,canManage,canExport,L,api,modal,t
  }
  async function openTables(){
   await load();if(!data)return;
-  const guests=await all();const confirmed=guests.flatMap(g=>(g.members||[]).filter(m=>m.attendance_status==='yes').map(m=>({...m,family:g.group_label||g.primary_name})));
-  const seats=new Map(data.seats.map(x=>[x.member_id,x.table_id]));
-  const w=modal(t('Organização das mesas','Seating plan'),'<div id="planningTables"></div>',t('Distribua somente pessoas confirmadas.','Assign confirmed guests only.'),true);
+  const w=modal(t('Mapa de mesas','Seating map'),'<div id="planningTables"></div>','',true);
+  w.querySelector('.modal')?.classList.add('seating-modal');
   const host=w.querySelector('#planningTables');
-  const draw=()=>{
-   host.innerHTML='<div class="overview-stats"><div class="overview-stat"><span>'+t('Confirmados','Confirmed')+'</span><strong>'+confirmed.length+'</strong></div><div class="overview-stat"><span>'+t('Sem mesa','Unassigned')+'</span><strong>'+confirmed.filter(m=>!seats.has(m.id)).length+'</strong></div></div>'+
-   data.tables.map(table=>'<section class="card panel" style="margin:10px 0"><div class="section-title"><div><h3>'+esc(table.name)+'</h3><span class="subtle">'+table.occupied+' / '+table.capacity+' · '+(table.capacity-table.occupied)+' '+t('livres','available')+'</span></div>'+(canManage?'<div class="actions"><button class="btn secondary small" data-table-edit="'+esc(table.id)+'">'+t('Editar','Edit')+'</button><button class="btn danger small" data-table-delete="'+esc(table.id)+'">'+t('Excluir','Delete')+'</button></div>':'')+'</div><div class="subtle">'+confirmed.filter(m=>seats.get(m.id)===table.id).map(m=>esc(m.name)).join(', ')+'</div></section>').join('')+
-   (canManage?'<form id="newTable"><div class="row"><div class="field"><label>'+t('Nome da mesa','Table name')+'</label><input name="name" required maxlength="60"></div><div class="field"><label>'+t('Lugares','Seats')+'</label><input type="number" name="capacity" required min="1" max="500" value="8"></div></div><button class="btn small">'+t('Adicionar mesa','Add table')+'</button></form><h3 style="margin-top:20px">'+t('Distribuir convidados','Assign guests')+'</h3><div class="field"><select id="targetTable"><option value="">'+t('Sem mesa','Unassigned')+'</option>'+data.tables.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.name)+'</option>').join('')+'</select></div><div class="planning-person-list">'+confirmed.map(m=>'<label class="check"><input type="checkbox" value="'+esc(m.id)+'" data-seat-person> <span>'+esc(m.name)+' <small>('+esc(data.tables.find(x=>x.id===seats.get(m.id))?.name||t('Sem mesa','Unassigned'))+')</small></span></label>').join('')+'</div><button type="button" class="btn small" id="saveSeats">'+t('Atribuir selecionados','Assign selected')+'</button>':'');
+  let selected=new Set(),search='',active='',busy=false,confirmed=[],seats=new Map();
+  async function sync(){
+   await load();if(!data)throw Error(t('Mesas indisponíveis.','Seating unavailable.'));
+   confirmed=(await all()).flatMap(g=>(g.members||[]).filter(m=>m.attendance_status==='yes').map(m=>({...m,family:g.group_label||g.primary_name}))).sort((a,b)=>a.name.localeCompare(b.name,L));
+   seats=new Map(data.seats.map(x=>[x.member_id,x.table_id]));
+   selected=new Set([...selected].filter(id=>confirmed.some(m=>m.id===id)));
+   draw();
+  }
+  async function perform(fn){if(busy)return;busy=true;host.setAttribute('aria-busy','true');try{await fn();selected.clear();await sync();}catch(e){toast(e.message,true);}finally{busy=false;host.removeAttribute('aria-busy');}}
+  function draw(){
+   const tables=[...data.tables].sort((a,b)=>a.name.localeCompare(b.name,L,{numeric:true}));
+   const unassigned=confirmed.filter(m=>!seats.has(m.id));
+   const table= tables.find(x=>x.id===active);
+   const pool=active?confirmed.filter(m=>seats.get(m.id)===active):unassigned;
+   const visible=pool.filter(m=>(m.name+' '+m.family).toLocaleLowerCase(L).includes(search.toLocaleLowerCase(L)));
+   const free=tables.reduce((sum,x)=>sum+Math.max(0,x.capacity-x.occupied),0);
+   host.innerHTML='<div class="seating-summary"><b>'+confirmed.length+' '+t('confirmados','confirmed')+'</b><span>'+unassigned.length+' '+t('sem mesa','unassigned')+'</span><span>'+free+' '+t('lugares livres','free seats')+'</span></div>'+
+   (canManage?'<details class="seating-setup" '+(!tables.length?'open':'')+'><summary>'+t(tables.length?'Adicionar mesas':'Montar mapa de mesas',tables.length?'Add tables':'Set up seating')+'</summary><form id="newTables"><div class="row"><div class="field"><label>'+t('Quantidade de mesas','Number of tables')+'</label><input type="number" name="quantity" required min="1" max="50" value="1"></div><div class="field"><label>'+t('Lugares por mesa','Seats per table')+'</label><input type="number" name="capacity" required min="1" max="500" value="8"></div></div><button class="btn small">'+t('Criar mesas','Create tables')+'</button></form></details>':'')+
+   (tables.length?'<p class="subtle seating-hint">'+t('Selecione pessoas abaixo e toque na mesa de destino. Sem seleção, toque na mesa para ver seus convidados.','Select people below and tap their destination table. Without a selection, tap to view a table.')+'</p><div class="seating-map">'+tables.map(x=>{
+     const dots=Math.min(x.capacity,16),occupied=Math.min(dots,Math.ceil(x.occupied/x.capacity*dots));
+     return '<button type="button" class="seating-table '+(active===x.id?'active ':'')+(x.occupied>=x.capacity?'full':'')+'" data-map-table="'+esc(x.id)+'" aria-label="'+esc(x.name+' '+x.occupied+'/'+x.capacity)+'"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="28" class="seat-table-circle"/>'+Array.from({length:dots},(_,i)=>{const angle=(i/dots)*Math.PI*2-Math.PI/2;return '<circle cx="'+(50+39*Math.cos(angle)).toFixed(2)+'" cy="'+(50+39*Math.sin(angle)).toFixed(2)+'" r="'+(dots>12?3.7:5.2)+'" class="'+(i<occupied?'seat-filled':'seat-free')+'"/>';}).join('')+'<text x="50" y="54" text-anchor="middle">'+x.occupied+'/'+x.capacity+'</text></svg><strong>'+esc(x.name)+'</strong><small>'+(x.capacity-x.occupied)+' '+t('livres','free')+'</small></button>';
+    }).join('')+'</div>':'<div class="empty">'+t('Crie as mesas para começar.','Create tables to begin.')+'</div>')+
+   '<section class="seating-roster"><div class="section-title"><div><h3>'+esc(table?table.name:t('Convidados sem mesa','Unassigned guests'))+'</h3><span class="subtle">'+pool.length+' '+t('pessoas','people')+'</span></div><div class="actions">'+(active?btn(t('Sem mesa','Unassigned'),'unassignedTab'):'')+(canManage&&table?btn(t('Editar mesa','Edit table'),'editTable'):'')+'</div></div>'+
+   '<input id="seatSearch" placeholder="'+t('Buscar nome ou família','Find name or family')+'" value="'+esc(search)+'" autocomplete="off">'+
+   (canManage?'<div class="seating-selection"><label class="check"><input type="checkbox" id="selectSeatVisible" '+(visible.length&&visible.every(m=>selected.has(m.id))?'checked':'')+'> '+t('Selecionar exibidos','Select shown')+'</label><b id="seatSelectedCount">'+selected.size+' '+t('selecionados','selected')+'</b>'+(active?btn(t('Retirar da mesa','Unassign'),'removeSeats'):'')+'</div>':'')+
+   '<div class="planning-person-list" id="seatRoster">'+(visible.length?visible.map(m=>'<label class="seating-person">'+(canManage?'<input type="checkbox" data-seat-person value="'+esc(m.id)+'" '+(selected.has(m.id)?'checked':'')+'>':'')+'<span><strong>'+esc(m.name)+'</strong><small>'+esc(m.family)+'</small></span></label>').join(''):'<p class="subtle">'+t('Nenhum convidado nesta lista.','No guests in this list.')+'</p>')+'</div></section>';
+   const field=host.querySelector('#seatSearch');field.oninput=()=>{search=field.value;const pos=field.selectionStart;draw();const next=host.querySelector('#seatSearch');next.focus();next.setSelectionRange(pos,pos);};
+   host.querySelectorAll('[data-map-table]').forEach(b=>b.onclick=()=>{const id=b.dataset.mapTable;if(canManage&&selected.size){if(selected.size>80)return toast(t('Selecione até 80 pessoas.','Select up to 80 guests.'),true);perform(()=>request('seats',{members:[...selected],table:id}));}else{active=id;search='';selected.clear();draw();}});
+   host.querySelector('#unassignedTab')?.addEventListener('click',()=>{active='';selected.clear();search='';draw();});
    if(!canManage)return;
-   const perform=async(fn)=>{try{await fn();w.closeModal();await refresh();await openTables();}catch(e){toast(e.message,true);}};
-   host.querySelector('#newTable').onsubmit=e=>{e.preventDefault();const d=new FormData(e.currentTarget);perform(()=>request('tables',{name:d.get('name'),capacity:Number(d.get('capacity'))}));};
-   host.querySelectorAll('[data-table-edit]').forEach(b=>b.onclick=()=>{const table=data.tables.find(x=>x.id===b.dataset.tableEdit);const editor=modal(t('Editar mesa','Edit table'),'<form id="tableEdit"><div class="field"><label>'+t('Nome','Name')+'</label><input required maxlength="60" name="name" value="'+esc(table.name)+'"></div><div class="field"><label>'+t('Lugares','Seats')+'</label><input type="number" min="1" max="500" name="capacity" required value="'+table.capacity+'"></div><button class="btn">'+t('Salvar','Save')+'</button></form>');editor.querySelector('form').onsubmit=e=>{e.preventDefault();const d=new FormData(e.currentTarget);editor.closeModal();perform(()=>request('tables',{id:table.id,name:d.get('name'),capacity:Number(d.get('capacity'))}));};});
-   host.querySelectorAll('[data-table-delete]').forEach(b=>b.onclick=()=>{if(confirm(t('Excluir a mesa e liberar os convidados?','Delete this table and unassign guests?')))perform(()=>request('tables',{id:b.dataset.tableDelete},'DELETE'));});
-   host.querySelector('#saveSeats').onclick=()=>{const members=[...host.querySelectorAll('[data-seat-person]:checked')].map(x=>x.value);if(!members.length)return toast(t('Selecione convidados.','Select guests.'),true);perform(()=>request('seats',{members,table:host.querySelector('#targetTable').value||null}));};
-  };draw();
+   host.querySelector('#newTables').onsubmit=e=>{e.preventDefault();const d=new FormData(e.currentTarget);perform(()=>request('table-batch',{quantity:Number(d.get('quantity')),capacity:Number(d.get('capacity'))}));};
+   host.querySelectorAll('[data-seat-person]').forEach(i=>i.onchange=()=>{i.checked?selected.add(i.value):selected.delete(i.value);host.querySelector('#seatSelectedCount').textContent=selected.size+' '+t('selecionados','selected');host.querySelector('#selectSeatVisible').checked=visible.length>0&&visible.every(m=>selected.has(m.id));});
+   host.querySelector('#selectSeatVisible').onchange=e=>{visible.forEach(m=>e.target.checked?selected.add(m.id):selected.delete(m.id));draw();};
+   host.querySelector('#removeSeats')?.addEventListener('click',()=>{if(selected.size>80)return toast(t('Selecione até 80 pessoas.','Select up to 80 guests.'),true);if(selected.size)perform(()=>request('seats',{members:[...selected],table:null}));});
+   host.querySelector('#editTable')?.addEventListener('click',()=>{const editor=modal(t('Editar mesa','Edit table'),'<form><div class="field"><label>'+t('Nome','Name')+'</label><input required maxlength="60" name="name" value="'+esc(table.name)+'"></div><div class="field"><label>'+t('Lugares','Seats')+'</label><input type="number" min="1" max="500" name="capacity" required value="'+table.capacity+'"></div><div class="actions"><button class="btn">'+t('Salvar','Save')+'</button><button type="button" class="btn danger small" id="deleteTable">'+t('Excluir mesa','Delete table')+'</button></div></form>');editor.querySelector('form').onsubmit=e=>{e.preventDefault();const d=new FormData(e.currentTarget);editor.closeModal();perform(()=>request('tables',{id:table.id,name:d.get('name'),capacity:Number(d.get('capacity'))}));};editor.querySelector('#deleteTable').onclick=()=>{if(confirm(t('Excluir a mesa e liberar os convidados?','Delete table and unassign guests?'))){editor.closeModal();active='';perform(()=>request('tables',{id:table.id},'DELETE'));}};});
+  }
+  try{await sync();}catch(e){w.closeModal();toast(e.message,true);}
  }
- async function showAges(){
-  await load();if(!data)return;const guests=await all();const ages=ageBands(guests.flatMap(g=>g.members||[]),data.cutoffs);
-  const w=modal(t('Idades das crianças','Children by age'),'<div class="overview-stats">'+ages.map(a=>'<div class="overview-stat"><span>'+esc(a.label==='?'?t('Sem idade','Unknown'):a.label)+'</span><strong>'+a.count+'</strong></div>').join('')+'</div>'+(canManage?'<form id="ageForm"><div class="field"><label>'+t('Última idade de cada faixa (separadas por vírgula)','Upper age of each range, comma-separated')+'</label><input name="cutoffs" required value="'+esc(data.cutoffs.join(', '))+'"></div><p class="subtle">'+t('Ex.: 2, 5, 9, 12, 17. A primeira faixa começa em 0.','Example: 2, 5, 9, 12, 17. The first range begins at 0.')+'</p><button class="btn">'+t('Salvar faixas','Save ranges')+'</button></form>':''));
-  if(canManage)w.querySelector('form').onsubmit=async e=>{e.preventDefault();const raw=String(new FormData(e.currentTarget).get('cutoffs'));if(!/^\s*\d+(\s*,\s*\d+)*\s*$/.test(raw))return toast(t('Informe números separados por vírgula.','Use comma-separated numbers.'),true);try{await request('ages',{cutoffs:raw.split(',').map(Number)});w.closeModal();await showAges();}catch(err){toast(err.message,true);}};
- }
- async function printList(){
-  const w=modal(t('Lista para impressão','Print guest list'),'<form><div class="field"><label>'+t('Organização','Sort by')+'</label><select name="sort"><option value="name">'+t('Ordem alfabética','Alphabetical')+'</option><option value="table">'+t('Por mesa','By table')+'</option></select></div><label class="check"><input type="checkbox" name="confirmed" checked>'+t('Somente confirmados','Confirmed only')+'</label><button class="btn">'+t('Preparar lista','Prepare list')+'</button></form>');
+ async function printList(report){
+  const w=modal(t('Exportar PDF','Export PDF'),'<form><div class="field"><label>'+t('Organização','Sort by')+'</label><select name="sort"><option value="report">'+t('Relatório completo (famílias e mensagens)','Full report (families and messages)')+'</option><option value="name">'+t('Ordem alfabética','Alphabetical')+'</option><option value="table">'+t('Por mesa','By table')+'</option></select></div><label class="check"><input type="checkbox" name="confirmed">'+t('Somente confirmados','Confirmed only')+'</label><button class="btn">'+t('Gerar PDF','Generate PDF')+'</button></form>');
+  const sort=w.querySelector('[name=sort]'),only=w.querySelector('[name=confirmed]');const update=()=>{only.disabled=sort.value==='report';only.closest('label').hidden=only.disabled;};sort.onchange=update;update();
   w.querySelector('form').onsubmit=async e=>{
-   e.preventDefault();const d=new FormData(e.currentTarget),win=window.open('','_blank');if(!win)return toast(t('Permita abrir a janela de impressão.','Allow the print window.'),true);win.opener=null;
+   e.preventDefault();const d=new FormData(e.currentTarget);if(d.get('sort')==='report'){w.closeModal();report();return;}const win=window.open('','_blank');if(!win)return toast(t('Permita abrir a janela de impressão.','Allow the print window.'),true);win.opener=null;
    try{await load();if(d.get('sort')==='table'&&!data)throw Error(t('Mesas indisponíveis.','Tables unavailable.'));
     const people=(await all()).flatMap(g=>(g.members||[]).map(m=>({...m,family:g.group_label||g.primary_name}))).filter(m=>!d.has('confirmed')||m.attendance_status==='yes');
     const seatMap=new Map((data?.seats||[]).map(s=>[s.member_id,s.table_id])),tables=new Map((data?.tables||[]).map(s=>[s.id,s.name]));
@@ -92,11 +106,9 @@ export function guestPlanning({root,event,base,canManage,canExport,L,api,modal,t
   const people=guests.flatMap(g=>g.members||[]),w=modal(t('Alterar presença em massa','Bulk attendance'),'<div class="field"><select id="bulkStatus"><option value="yes">'+t('Confirmados','Confirmed')+'</option><option value="no">'+t('Não irão','Declined')+'</option><option value="pending">'+t('Aguardando','Pending')+'</option></select></div><div class="planning-person-list">'+people.map(m=>'<label class="check"><input type="checkbox" data-bulk-person value="'+esc(m.id)+'" checked> '+esc(m.name)+'</label>').join('')+'</div><button class="btn" id="applyBulk">'+t('Aplicar aos selecionados','Apply to selected')+'</button>');
   w.querySelector('#applyBulk').onclick=async()=>{const ids=[...w.querySelectorAll('[data-bulk-person]:checked')].map(i=>i.value);if(ids.length>80)return toast(t('Selecione até 80 pessoas por vez.','Select up to 80 at a time.'),true);const status=w.querySelector('#bulkStatus').value;w.closeModal();await changeStatus(ids,status);};
  }
- buttons.innerHTML=btn(t('Mesas','Tables'),'openTables')+btn(t('Faixas etárias','Age ranges'),'openAges')+(canExport?btn(t('Lista para impressão','Print list'),'printPlanning'):'')+btn(t('Marcar alterações como vistas','Mark changes as seen'),'markPlanningSeen');
+ buttons.innerHTML=btn(t('Mapa de mesas','Seating map'),'openTables')+btn(t('Marcar alterações como vistas','Mark changes as seen'),'markPlanningSeen');
  root.querySelector('#openTables').onclick=()=>openTables().catch(e=>toast(e.message,true));
- root.querySelector('#openAges').onclick=()=>showAges().catch(e=>toast(e.message,true));
- if(canExport)root.querySelector('#printPlanning').onclick=printList;
  root.querySelector('#markPlanningSeen').onclick=acknowledge;root.querySelector('#markPlanningSeen').hidden=true;
- function bind(){root.querySelectorAll('[data-member-history]').forEach(b=>b.onclick=()=>showHistory(b.dataset.memberHistory,b.dataset.memberName));if(canManage)root.querySelectorAll('[data-member-status]').forEach(b=>b.onchange=()=>{const status=b.value,prev=b.dataset.previous;if(status!==prev){b.value=prev;changeStatus([b.dataset.memberStatus],status);}});highlight();}
- return {load,bind,chooseBulk};
+ function bind(){if(canManage)root.querySelectorAll('[data-member-status]').forEach(b=>b.onchange=()=>{const status=b.value,prev=b.dataset.previous;if(status!==prev){b.value=prev;changeStatus([b.dataset.memberStatus],status);}});highlight();}
+ return {load,bind,chooseBulk,printList};
 }

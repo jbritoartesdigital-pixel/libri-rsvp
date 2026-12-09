@@ -100,6 +100,65 @@ async function testVersion(browser,sha,label){
     await new Promise(ok=>local.server.close(ok));
   }
 }
+async function testPlanning(browser){
+ const local=await runServer('');
+ const ctx=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+ const page=await ctx.newPage(),errors=[];
+ page.on('pageerror',e=>errors.push(e.message));
+ const event={id:'e1',title:'Festa teste',event_date:'2026-12-20',rsvp_mode:'list',list_behavior:'strict',status:'active',extra_fields:{child_age:true},people_registered:2,people_confirmed:2,adults_confirmed:2,people_pending:0};
+ const guests=[{id:'g1',primary_name:'Ana',group_label:'Família Ana',response_status:'yes',members:[{id:'a',name:'Ana',person_type:'adult',attendance_status:'yes'},{id:'b',name:'Bia',person_type:'adult',attendance_status:'yes'}]}];
+ const data={tables:[],seats:[],changes:[],cutoffs:[2,5,9,12,17]};
+ const summary={...event,people_no:0,child_age_bands:{}};
+ await page.route('**/api/admin/events**',async r=>{
+  const url=new URL(r.request().url()),p=url.pathname,method=r.request().method(),body=r.request().postDataJSON?.();
+  let result={};
+  if(p==='/api/admin/events')result={events:[event]};
+  else if(p==='/api/admin/events/e1')result={event,summary,public_url:local.url+'/e/teste',client_url:local.url+'/cliente/token'};
+  else if(p.endsWith('/guests'))result={guests,counts:{total:2,adults:2,children:0,families:1,yes:2,pending:0,no:0}};
+  else if(p.endsWith('/planning/table-batch')&&method==='POST'){data.tables=Array.from({length:body.quantity},(_,i)=>({id:'t'+i,name:'Mesa '+(i+1),capacity:body.capacity,occupied:0}));result={ok:true};}
+  else if(p.endsWith('/planning/seats')&&method==='POST'){for(const id of body.members){data.seats=data.seats.filter(s=>s.member_id!==id);if(body.table)data.seats.push({member_id:id,table_id:body.table});}data.tables.forEach(t=>t.occupied=data.seats.filter(s=>s.table_id===t.id).length);result={ok:true};}
+  else if(p.endsWith('/planning/history'))result={history:[]};
+  else if(p.endsWith('/planning'))result=data;
+  await r.fulfill({json:result});
+ });
+ try{
+  await page.goto(local.url+'/admin');
+  await page.locator('#login input[name=password]').fill('TESTE');
+  await page.locator('#login button').first().click();
+  await page.locator('[data-event="e1"]').click();
+  await page.locator('#editAgeRanges').waitFor();
+  await page.locator('[data-tab=guests]').click();
+  await page.locator('[data-guest-card=g1]').waitFor();
+  assert.equal(await page.locator('[data-member-history],#openAges,#printPlanning').count(),0);
+  await page.locator('#exportPdf').click();
+  await page.locator('.modal select[name=sort]').waitFor();
+  assert.equal(await page.locator('.modal select[name=sort] option').count(),3);
+  await page.locator('.modal .close').click();
+  await page.locator('[data-edit]').click();
+  await page.locator('.guest-history-details').waitFor();
+  assert.equal(await page.locator('.guest-history-details').evaluate(e=>e.open),false);
+  await page.locator('.modal .close').click();
+  await page.locator('#openTables').click();
+  await page.locator('#newTables [name=quantity]').fill('3');
+  await page.locator('#newTables button').click();
+  await page.locator('[data-map-table]').nth(2).waitFor();
+  assert.equal(await page.locator('[data-map-table]').count(),3);
+  await page.locator('[data-seat-person]').first().check();
+  await page.locator('[data-map-table="t0"]').click();
+  await page.waitForFunction(()=>document.querySelector('[data-map-table="t0"]')?.getAttribute('aria-label')?.includes('1/8'));
+  assert.equal(data.seats.length,1);
+  await page.locator('[data-map-table="t0"]').click();
+  assert.equal(await page.locator('#seatRoster .seating-person').count(),1);
+  for(const width of [320,390,412]){
+   await page.setViewportSize({width,height:844});
+   const overflow=await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1);
+   assert.equal(overflow,false,'Overflow mapa de mesas '+width);
+  }
+  assert.deepEqual(errors,[]);
+  report.passed.push('RSVP: PDF único, faixas na visão geral, histórico recolhido, mapa e distribuição por toque');
+  console.log('✓ RSVP: mapa de mesas e controles sem redundância');
+ }finally{await ctx.close();await new Promise(ok=>local.server.close(ok));}
+}
 function compare(width){
   const a=PNG.sync.read(readFileSync(join(dir,'main-'+width+'.png')));
   const b=PNG.sync.read(readFileSync(join(dir,'alteracao-'+width+'.png')));
@@ -123,6 +182,7 @@ try{
   browser=await chromium.launch({channel:'chrome',headless:true});
   if(base)await testVersion(browser,base,'main');
   await testVersion(browser,'','alteracao');
+  await testPlanning(browser);
   if(base)for(const width of [320,390])compare(width);
   report.result='success';
   console.log('✓ RSVP: login fictício, mobile, comparação visual e 🐞 aprovados');
