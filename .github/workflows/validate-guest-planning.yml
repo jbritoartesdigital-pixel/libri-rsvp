@@ -1,0 +1,24 @@
+name: Validar gestão de convidados RSVP
+on:
+  push:
+    branches: [feature/rsvp-gestao-convidados-20261209]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-audit --no-fund
+      - run: npm run vendor:pdf
+      - run: npm run check && node --check src/guest-planning.js && node --check public/guest-planning.js
+      - run: npm test
+      - run: npx wrangler deploy --dry-run --outdir /tmp/libri-rsvp-planning
+      - run: |
+          npm install --prefix /tmp/libri-browser-deps --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.58.2
+          ln -s /tmp/libri-browser-deps/node_modules/playwright node_modules/playwright
+          node tests/etapa2-browser.mjs
