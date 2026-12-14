@@ -67,7 +67,7 @@ def convert(source, folder, screen="green", tolerance=.25, feather=.08, size=400
 def gui():
     import tkinter as tk
     from tkinter import ttk,filedialog,messagebox
-    root=tk.Tk(); root.title("Libri Chroma Studio"); root.geometry("640x490")
+    root=tk.Tk(); root.title("Libri Chroma Studio"); root.geometry("720x740");root.minsize(620,680)
     frame=ttk.Frame(root,padding=20); frame.pack(fill="both",expand=True)
     ttk.Label(frame,text="Libri Chroma Studio",font=("Segoe UI",20,"bold")).pack(anchor="w")
     ttk.Label(frame,text="Remova verde ou azul. Seu original permanece intacto.").pack(anchor="w",pady=(0,14))
@@ -93,6 +93,45 @@ def gui():
     ttk.Label(row,text="Tamanho máximo (px)").pack(side="left");ttk.Spinbox(row,from_=128,to=720,textvariable=size,width=5).pack(side="left")
     ttk.Label(row,text="FPS").pack(side="left",padx=8);ttk.Spinbox(row,from_=6,to=30,textvariable=fps,width=5).pack(side="left")
     ttk.Checkbutton(frame,text="Reduzir reflexos da cor do fundo",variable=spill).pack(anchor="w",pady=5)
+    # Preview of a representative frame, composited over a checkerboard.
+    # The source and transparent export are never modified by this preview.
+    previews=ttk.Frame(frame);previews.pack(fill="x",pady=8)
+    left=ttk.Label(previews,text="Original",anchor="center");left.pack(side="left",expand=True)
+    right=ttk.Label(previews,text="Fundo removido",anchor="center");right.pack(side="left",expand=True)
+    def preview_frames():
+        try:
+            if not source.get(): raise ValueError("Selecione um vídeo primeiro.")
+            args=(source.get(),screen.get(),tol.get(),feather.get(),spill.get())
+        except Exception as exc: status.set(str(exc));return
+        preview_button.configure(state="disabled")
+        def work():
+            try:
+                from PIL import Image, ImageTk
+                import io
+                exe=shutil.which("ffmpeg")
+                if not exe: raise RuntimeError("FFmpeg não encontrado.")
+                def frame_bytes(vf):
+                    cmd=[exe,"-hide_banner","-loglevel","error","-filter_threads","1","-i",args[0],"-vf",vf,"-frames:v","1","-an","-c:v","png","-f","image2pipe","-"]
+                    return subprocess.check_output(cmd,stderr=subprocess.STDOUT,timeout=30,creationflags=getattr(subprocess,"CREATE_NO_WINDOW",0))
+                original=Image.open(io.BytesIO(frame_bytes("scale=220:160:force_original_aspect_ratio=decrease"))).convert("RGBA")
+                cut=Image.open(io.BytesIO(frame_bytes(filters(args[1],args[2],args[3],220,12,args[4])))).convert("RGBA")
+                cut.thumbnail((220,160));original.thumbnail((220,160))
+                from PIL import ImageDraw
+                canvas=Image.new("RGBA",cut.size,"#ececec");draw=ImageDraw.Draw(canvas)
+                for y in range(0,cut.height,12):
+                    for x in range(0,cut.width,12):
+                        if (x//12+y//12)%2: draw.rectangle((x,y,x+11,y+11),fill="#bdbdbd")
+                canvas.alpha_composite(cut)
+                def display():
+                    left.image=ImageTk.PhotoImage(original);right.image=ImageTk.PhotoImage(canvas)
+                    left.configure(image=left.image,compound="top");right.configure(image=right.image,compound="top")
+                    preview_button.configure(state="normal");status.set("Prévia do primeiro quadro. Ajuste e confira antes de converter.")
+                root.after(0,display)
+            except Exception as exc:
+                def failure(message=str(exc)): status.set("Prévia: "+message);preview_button.configure(state="normal")
+                root.after(0,failure)
+        threading.Thread(target=work,daemon=True).start()
+    preview_button=ttk.Button(frame,text="Prévia do recorte",command=preview_frames);preview_button.pack(anchor="w",pady=4)
     progress=ttk.Progressbar(frame,mode="indeterminate");progress.pack(fill="x",pady=7)
     ttk.Label(frame,textvariable=status,wraplength=590).pack(anchor="w")
     cancel=threading.Event()
