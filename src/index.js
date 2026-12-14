@@ -1,3 +1,4 @@
+import {normalizeExperience} from '../public/rsvp-experience.js';
 import {passkeyRoutes} from './passkeys.js';
 import {guestExtraRoutes,capacityCheck,queueWaitlist} from './guest-extras.js';
 import {qrRoutes,assignQr} from './checkin.js';
@@ -4145,6 +4146,7 @@ function normalizeAppearance(value) {
       : "",
     cover_url: safeOptionalStoredUrl(source.cover_url),
     logo_url: safeOptionalStoredUrl(source.logo_url),
+    ...(source.experience !== undefined ? {experience:normalizeExperience(source.experience)} : {}),
   };
 }
 
