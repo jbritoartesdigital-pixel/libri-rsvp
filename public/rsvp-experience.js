@@ -5,9 +5,9 @@ const color=(v,fallback)=>typeof v==="string"&&/^#[0-9a-f]{6}$/i.test(v)?v:fallb
 const object=v=>v&&typeof v==="object"&&!Array.isArray(v)?v:{};
 const url=v=>{try{const u=new URL(v);return u.protocol==="https:"&&!u.username&&!u.password&&u.hostname==="midia.libriconvites.com.br"?u.href:""}catch{return ""}};
 export function normalizeExperience(value){
- const x=object(value);if(x.enabled!==true||x.version!==2)return {version:2,enabled:false};
+ const x=object(value);if(x.version!==2)return {version:2,enabled:false};
  const b=object(x.button),m=object(x.mascot),s=object(x.sound),e=object(x.effects);
- return {version:2,enabled:true,button:{material:one(b.material,["denim","leather","wood","crystal","gold","jelly","plain"],"plain"),stitching:b.stitching===true,depth:number(b.depth,0,7,5),radius:number(b.radius,8,28,15),edge_color:color(b.edge_color,"#624b47")},
+ return {version:2,enabled:x.enabled===true,button:{material:one(b.material,["denim","leather","wood","crystal","gold","jelly","plain"],"plain"),stitching:b.stitching===true,depth:number(b.depth,0,7,5),radius:number(b.radius,8,28,15),edge_color:color(b.edge_color,"#624b47")},
  ambient:(Array.isArray(x.ambient)?x.ambient:[]).slice(0,3).map(v=>{const a=object(v);return{type:one(a.type,["cloud","star","petal","bubble"],"cloud"),count:Math.floor(number(a.count,0,8,5)),duration_seconds:number(a.duration_seconds,10,60,22),opacity:number(a.opacity,0,.8,.4)}}),
  mascot:{enabled:m.enabled===true,source:url(m.source),poster:url(m.poster),size:number(m.size,60,140,104),reaction:one(m.reaction,["bounce","sway"],"bounce")},
  sound:{enabled:s.enabled===true,click:one(s.click,["toy_click","chime","wood","bubble"],"toy_click"),volume:number(s.volume,0,.3,.15)},
@@ -29,7 +29,7 @@ export function mountExperience(root,event){
  }
  let mascot=null,timer;
  if(x.mascot.enabled&&(x.mascot.source||x.mascot.poster)){
- mascot=el("div","rsvp-v2-mascot");mascot.setAttribute("aria-hidden","true");mascot.style.setProperty("--v2-mascot-size",x.mascot.size+"px");const img=el("img","rsvp-v2-idle");img.alt="";img.src=x.mascot.source||x.mascot.poster;
+ mascot=el("div","rsvp-v2-mascot");mascot.setAttribute("aria-hidden","true");mascot.style.setProperty("--v2-mascot-size",x.mascot.size+"px");const img=el("img","rsvp-v2-idle");img.alt="";const reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;img.src=reduce?(x.mascot.poster||""):(x.mascot.source||x.mascot.poster);if(reduce&&!x.mascot.poster)mascot.hidden=true;
  img.onerror=()=>{if(x.mascot.poster&&img.src!==x.mascot.poster)img.src=x.mascot.poster;else mascot.hidden=true};mascot.append(img);card.insertBefore(mascot,root);
  }
  const en=event.appearance_settings?.interface_language==="en";
@@ -41,7 +41,7 @@ export function mountExperience(root,event){
  if(mascot){clearTimeout(timer);mascot.classList.remove("rsvp-v2-bounce","rsvp-v2-sway","rsvp-v2-celebrate");void mascot.offsetWidth;mascot.classList.add(kind==="success"?"rsvp-v2-celebrate":kind==="neutral"||x.mascot.reaction==="sway"?"rsvp-v2-sway":"rsvp-v2-bounce");timer=setTimeout(()=>mascot.classList.remove("rsvp-v2-bounce","rsvp-v2-sway","rsvp-v2-celebrate"),750)}
  if(kind==="neutral"||x.effects.particle==="none")return;card.querySelectorAll(".rsvp-v2-spark").forEach(n=>n.remove());for(let i=0;i<(kind==="success"?9:4);i++){const p=el("span","rsvp-v2-spark");p.textContent={star:"★",petal:"❀",bubble:"○"}[x.effects.particle];p.setAttribute("aria-hidden","true");p.style.setProperty("--x",Math.cos(i*2.4)*85+"px");p.style.setProperty("--y",Math.sin(i*2.4)*65+"px");card.append(p);setTimeout(()=>p.remove(),750)}
  };
- root.addEventListener("click",ev=>{const b=ev.target.closest("button");if(!b||b.disabled)return;tone();if(b.dataset.r)react(b.dataset.r==="yes"?"advance":"neutral");else if(b.dataset.c)react(b.dataset.c==="yes"?"advance":"neutral")});
+ root.addEventListener("click",ev=>{const b=ev.target.closest("button");if(!b||b.disabled)return;tone();if(b.dataset.r)react(b.dataset.r==="yes"?"advance":"neutral");else if(b.dataset.c)react(b.dataset.c==="yes"?"advance":"neutral")},true);
  const controller={advance(positive){react(positive?"advance":"neutral")},complete(status){if(status==="yes"){tone("success");react("success")}else react("neutral")}};
  mountWizard(root,event,controller,x.progress.style);
  return controller;
