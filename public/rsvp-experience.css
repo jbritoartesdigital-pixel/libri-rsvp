@@ -43,3 +43,15 @@
 .rsvp-v2 .rsvp-v2-panel .choice{grid-template-columns:1fr;gap:8px}
 .rsvp-v2 .rsvp-v2-panel .choice button{font-size:14px}
 .rsvp-v2-denim .rsvp-v2-panel:first-of-type .choice button[data-r="yes"]{background:repeating-linear-gradient(45deg,#ffffff10 0 1px,transparent 1px 3px),repeating-linear-gradient(-45deg,#0000000b 0 1px,transparent 1px 3px),var(--event-primary);color:var(--event-button-text);opacity:1}
+
+.rsvp-v2-paused :is(.rsvp-v2-cloud,.rsvp-v2-float,.rsvp-v2-mascot img){animation-play-state:paused!important}
+.rsvp-preview-dialog{width:min(96vw,540px);max-height:94dvh;border:0;border-radius:20px;padding:0;background:white;color:#382d34;box-shadow:0 20px 80px #0004;overflow:hidden}
+.rsvp-preview-dialog::backdrop{background:#241b2580}
+.rsvp-preview-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 12px;background:#fff;border-bottom:1px solid #ddd}
+.rsvp-preview-bar strong{flex:1;font-size:12px}
+.rsvp-preview-bar button{border:1px solid #d5c4ce;border-radius:8px;background:#f8eff3;color:#563c4d;min-height:36px;padding:5px 9px}
+.rsvp-preview-host{height:min(76dvh,690px);overflow:auto;position:relative}
+.rsvp-preview-host .public-page{position:relative;inset:auto;width:100%;min-height:100%;height:auto;display:grid;align-items:start;padding:12px;overflow:visible}
+.rsvp-preview-host :is(.public-media,.public-overlay,.public-vignette){position:absolute}
+.rsvp-preview-host .public-card{width:min(100%,510px)!important;max-height:none;overflow:visible;margin:0;padding:20px}
+.rsvp-preview-host .public-card :is(input,textarea,select,button){scroll-margin-block:12px}
