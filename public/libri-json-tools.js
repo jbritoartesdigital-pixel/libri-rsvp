@@ -221,7 +221,7 @@ function mergeForPatch(current,incoming){
       if(key==="appearance_settings" && incoming[key]?.experience && typeof incoming[key].experience==="object" && !Array.isArray(incoming[key].experience)){
         const before=current[key]?.experience||{},after=incoming[key].experience;
         const merged={...before,...after};
-        for(const field of ["button","mascot","sound","effects","progress"]){
+        for(const field of ["button","mascot","sound","effects","progress","texts"]){
           if(after[field] && typeof after[field]==="object" && !Array.isArray(after[field]))merged[field]={...(before[field]||{}),...after[field]};
         }
         patch[key].experience=merged;
