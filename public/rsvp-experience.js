@@ -28,7 +28,7 @@ export function mountExperience(root,event){
  let count=0;for(const a of x.ambient)for(let i=0;i<a.count&&count<18;i++,count++){
  const p=el("span",a.type==="cloud"?"rsvp-v2-cloud":"rsvp-v2-float");
  p.textContent=a.type==="cloud"?"":({star:"✦",petal:"❀",bubble:"○"}[a.type]);
- for(const [k,v] of Object.entries({"--top":(8+i*21%82)+"%","--left":(8+i*31%80)+"%","--size":(a.type==="cloud"?65+i*31%90:14+i*7%18)+"px","--opacity":a.opacity*(.65+(i%3)*.16),"--duration":a.duration_seconds+i*3+"s","--delay":-(i+1)*a.duration_seconds/Math.max(1,a.count)+"s"}))p.style.setProperty(k,String(v));sky.append(p);
+ for(const [k,v] of Object.entries({"--top":(8+i*21%82)+"%","--left":(8+i*31%80)+"%","--size":(a.type==="cloud"?112+i*43%110:10+i*7%14)+"px","--opacity":a.opacity*(.78+(i%3)*.10),"--duration":a.duration_seconds+i*1.8+"s","--delay":-(i+1)*a.duration_seconds/Math.max(1,a.count)+"s"}))p.style.setProperty(k,String(v));sky.append(p);
  }
  let mascot=null,timer;
  if(x.mascot.enabled&&(x.mascot.source||x.mascot.poster)){
