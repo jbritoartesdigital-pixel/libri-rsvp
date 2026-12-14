@@ -1,0 +1,35 @@
+/* Opt-in exclusivamente na página pública de RSVP Livre V2 */
+.rsvp-v2{isolation:isolate}
+.rsvp-v2 .rsvp-v2-sky{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:1}
+.rsvp-v2 .public-card{z-index:2}
+.rsvp-v2-cloud{position:absolute;left:-160px;top:var(--top);width:var(--size);height:calc(var(--size)*.30);border-radius:100px;background:white;opacity:var(--opacity);animation:rsvp-v2-drift var(--duration) linear infinite;animation-delay:var(--delay)}
+.rsvp-v2-cloud::before,.rsvp-v2-cloud::after{content:"";position:absolute;bottom:15%;background:inherit;border-radius:50%;width:45%;height:180%;left:15%}
+.rsvp-v2-cloud::after{left:44%;height:135%}
+.rsvp-v2-float{position:absolute;left:var(--left);top:-30px;font-size:var(--size);opacity:var(--opacity);color:var(--event-primary);animation:rsvp-v2-fall var(--duration) linear infinite;animation-delay:var(--delay)}
+@keyframes rsvp-v2-drift{to{transform:translateX(calc(100vw + 340px))}}
+@keyframes rsvp-v2-fall{to{transform:translate(45px,110vh) rotate(160deg)}}
+.rsvp-v2 .public-card .rsvp-v2-sound{display:block;margin:0 0 6px auto;background:#ffffffe6;color:var(--event-text);border:1px solid currentColor;border-radius:50%;width:44px;height:44px;font-size:18px;cursor:pointer}
+.rsvp-v2-mascot{width:var(--v2-mascot-size);height:var(--v2-mascot-size);margin:0 auto 12px;transform-origin:50% 90%}
+.rsvp-v2-mascot[hidden]{display:none}
+.rsvp-v2-mascot img{width:100%;height:100%;object-fit:contain;animation:rsvp-v2-idle 3.4s ease-in-out infinite}
+@keyframes rsvp-v2-idle{50%{transform:translateY(-3px) rotate(1deg)}}
+.rsvp-v2-bounce{animation:rsvp-v2-hop .55s ease-in-out}
+.rsvp-v2-sway{animation:rsvp-v2-sway .45s ease-in-out}
+.rsvp-v2-celebrate{animation:rsvp-v2-cheer .7s ease-in-out}
+@keyframes rsvp-v2-hop{22%{transform:scale(1.05,.94)}50%{transform:translateY(-15px) rotate(-4deg)}78%{transform:scale(1.03,.97)}}
+@keyframes rsvp-v2-sway{50%{transform:rotate(4deg)}}
+@keyframes rsvp-v2-cheer{30%{transform:translateY(-15px) rotate(-7deg)}65%{transform:translateY(-6px) rotate(5deg)}}
+.rsvp-v2 #publicFlow :is(.btn,.choice button){position:relative;min-height:44px;border-radius:var(--v2-radius);box-shadow:0 var(--v2-depth) 0 var(--v2-edge),0 8px 13px #0002;transform:none;transition:transform .1s,box-shadow .1s,background .15s;touch-action:manipulation;margin-bottom:calc(var(--v2-depth) + 5px)}
+.rsvp-v2 #publicFlow :is(.btn,.choice button):active:not(:disabled){transform:translateY(var(--v2-depth)) scale(.985);box-shadow:inset 0 2px 5px #0002}
+.rsvp-v2 #publicFlow .choice button.active{outline:2px solid var(--event-primary);outline-offset:2px}
+.rsvp-v2 #publicFlow .choice button.active:focus-visible{outline:3px solid var(--event-text)}
+.rsvp-v2-denim #publicFlow :is(.btn:not(.secondary,.danger,.ghost),.choice button.active:not([data-r="no"])){background:repeating-linear-gradient(45deg,#ffffff10 0 1px,transparent 1px 3px),repeating-linear-gradient(-45deg,#0000000b 0 1px,transparent 1px 3px),var(--event-primary);color:var(--event-button-text)}
+.rsvp-v2-stitched #publicFlow :is(.btn,.choice button)::after{content:"";position:absolute;inset:5px;border:1.5px dashed currentColor;opacity:.55;border-radius:calc(var(--v2-radius) - 5px);pointer-events:none}
+.rsvp-v2-crystal #publicFlow :is(.btn:not(.secondary,.danger,.ghost),.choice button.active:not([data-r="no"])){background:linear-gradient(155deg,#ffffff60,transparent 40%,#ffffff20 42%,#00000012),var(--event-primary)}
+.rsvp-v2-gold #publicFlow :is(.btn:not(.secondary,.danger,.ghost),.choice button.active:not([data-r="no"])){background:linear-gradient(125deg,#0002,#fff6 32%,transparent 52%,#fff6 72%,#0001),var(--event-primary)}
+.rsvp-v2-leather #publicFlow :is(.btn:not(.secondary,.danger,.ghost),.choice button.active:not([data-r="no"])){background:radial-gradient(ellipse at top,#ffffff26,#0002),var(--event-primary)}
+.rsvp-v2-wood #publicFlow :is(.btn:not(.secondary,.danger,.ghost),.choice button.active:not([data-r="no"])){background:repeating-linear-gradient(3deg,#0001 0 1px,transparent 1px 5px),var(--event-primary)}
+.rsvp-v2-jelly #publicFlow :is(.btn:not(.secondary,.danger,.ghost),.choice button.active:not([data-r="no"])){background:linear-gradient(#fff5,transparent,#0001),var(--event-primary)}
+.rsvp-v2-spark{position:absolute;left:50%;top:25%;z-index:5;color:var(--event-primary);pointer-events:none;animation:rsvp-v2-spark .7s ease-out forwards;font-size:23px}
+@keyframes rsvp-v2-spark{from{transform:scale(.4);opacity:1}to{transform:translate(var(--x),var(--y)) rotate(35deg);opacity:0}}
+@media(prefers-reduced-motion:reduce){.rsvp-v2-cloud,.rsvp-v2-float,.rsvp-v2-mascot,.rsvp-v2-mascot img,.rsvp-v2-spark{animation:none!important}.rsvp-v2-spark{display:none}.rsvp-v2 #publicFlow :is(.btn,.choice button){transition:none}}
