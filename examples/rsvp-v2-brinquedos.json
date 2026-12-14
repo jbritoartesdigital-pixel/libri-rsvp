@@ -1,0 +1,62 @@
+{
+  "appearance_settings": {
+    "background_color": "#D7EDFC",
+    "card_color": "#FFFDF3",
+    "text_color": "#25466C",
+    "muted_color": "#516A82",
+    "button_color": "#426D9B",
+    "button_text_color": "#FFFFFF",
+    "card_style": "solid",
+    "card_width": "medium",
+    "card_radius": 24,
+    "experience": {
+      "version": 2,
+      "enabled": true,
+      "button": {
+        "material": "denim",
+        "stitching": true,
+        "depth": 5,
+        "radius": 16,
+        "edge_color": "#244365"
+      },
+      "ambient": [
+        {
+          "type": "cloud",
+          "count": 6,
+          "duration_seconds": 24,
+          "opacity": 0.55
+        }
+      ],
+      "mascot": {
+        "enabled": false,
+        "source": "",
+        "poster": "",
+        "size": 112,
+        "reaction": "bounce"
+      },
+      "sound": {
+        "enabled": true,
+        "click": "toy_click",
+        "volume": 0.15
+      },
+      "effects": {
+        "particle": "star"
+      },
+      "progress": {
+        "style": "stars"
+      },
+      "texts": {
+        "attendance": "Você vem nessa aventura?",
+        "name": "Qual é o seu nome?",
+        "companions": "Vai levar sua turma?",
+        "finish": "Tudo pronto?"
+      }
+    }
+  },
+  "public_texts": {
+    "yes_button": "Pode contar comigo!",
+    "no_button": "Dessa vez não vou",
+    "success_title": "Presença confirmada!",
+    "success_message": "Uma grande aventura espera por você!"
+  }
+}
