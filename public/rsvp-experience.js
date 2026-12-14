@@ -21,6 +21,9 @@ export function mountExperience(root,event){
  page.classList.add("rsvp-v2","rsvp-v2-"+x.button.material);if(x.button.stitching)page.classList.add("rsvp-v2-stitched");
  page.style.setProperty("--v2-depth",x.button.depth+"px");page.style.setProperty("--v2-radius",x.button.radius+"px");page.style.setProperty("--v2-edge",x.button.edge_color);
  const el=(tag,cls)=>{const n=document.createElement(tag);n.className=cls;return n};
+ const hero=el("header","rsvp-v2-hero"),copy=el("div","rsvp-v2-hero-copy");
+ const logo=card.querySelector(".public-event-logo");if(logo)hero.append(logo);
+ for(const node of [...card.children]){if(node.matches(".eyebrow,h1,.date,p,.chip"))copy.append(node)}hero.append(copy);card.insertBefore(hero,root);
  const sky=el("div","rsvp-v2-sky");sky.setAttribute("aria-hidden","true");page.prepend(sky);
  let count=0;for(const a of x.ambient)for(let i=0;i<a.count&&count<18;i++,count++){
  const p=el("span",a.type==="cloud"?"rsvp-v2-cloud":"rsvp-v2-float");
@@ -30,18 +33,40 @@ export function mountExperience(root,event){
  let mascot=null,timer;
  if(x.mascot.enabled&&(x.mascot.source||x.mascot.poster)){
  mascot=el("div","rsvp-v2-mascot");mascot.setAttribute("aria-hidden","true");mascot.style.setProperty("--v2-mascot-size",x.mascot.size+"px");const img=el("img","rsvp-v2-idle");img.alt="";const reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;img.src=reduce?(x.mascot.poster||""):(x.mascot.source||x.mascot.poster);if(reduce&&!x.mascot.poster)mascot.hidden=true;
- img.onerror=()=>{if(x.mascot.poster&&img.src!==x.mascot.poster)img.src=x.mascot.poster;else mascot.hidden=true};mascot.append(img);card.insertBefore(mascot,root);
+ img.onerror=()=>{if(x.mascot.poster&&img.src!==x.mascot.poster)img.src=x.mascot.poster;else mascot.hidden=true};mascot.append(img);hero.append(mascot);hero.classList.add("has-mascot");
  }
  const en=event.appearance_settings?.interface_language==="en";
  let enabled=x.sound.enabled,ctx;
  try{if(sessionStorage.getItem("libri-rsvp-v2-sound")==="off")enabled=false}catch{}
- const tone=(kind="click")=>{if(!enabled||!x.sound.volume)return;try{const A=window.AudioContext||window.webkitAudioContext;if(!A)return;ctx=ctx||new A();ctx.resume().catch(()=>{});const t=ctx.currentTime,o=ctx.createOscillator(),g=ctx.createGain(),f=kind==="success"?1050:({toy_click:580,chime:1150,wood:240,bubble:710}[x.sound.click]);o.type=x.sound.click==="chime"?"sine":"triangle";o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(f*.72,t+.09);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(x.sound.volume*.23,t+.008);g.gain.exponentialRampToValueAtTime(.0001,t+.13);o.connect(g);g.connect(ctx.destination);o.start(t);o.stop(t+.14)}catch{}};
- if(x.sound.enabled){const sound=el("button","rsvp-v2-sound");sound.type="button";const update=()=>{sound.textContent=enabled?"♪":"×";sound.setAttribute("aria-pressed",String(enabled));sound.setAttribute("aria-label",enabled?(en?"Mute effects":"Silenciar efeitos"):(en?"Enable effects":"Ativar efeitos"))};update();sound.onclick=()=>{enabled=!enabled;try{sessionStorage.setItem("libri-rsvp-v2-sound",enabled?"on":"off")}catch{}update();if(enabled)tone()};card.prepend(sound)}
+ // Short damped acoustic transients instead of descending electronic beeps.
+ const tone=(kind="click")=>{
+  if(!enabled||!x.sound.volume)return;
+  try{
+   const A=window.AudioContext||window.webkitAudioContext;if(!A)return;
+   ctx=ctx||new A();ctx.resume().catch(()=>{});
+   const rate=ctx.sampleRate,duration=kind==="success"?.28:.075;
+   const buffer=ctx.createBuffer(1,Math.ceil(rate*duration),rate),out=buffer.getChannelData(0);
+   const elegant=x.sound.click==="chime";
+   for(let i=0;i<out.length;i++){
+    const t=i/rate;
+    if(kind==="success"){
+     const note=(start,f)=>{const u=t-start;return u<0?0:Math.min(1,u/.006)*Math.exp(-u/0.052)*(Math.sin(2*Math.PI*f*u)+.22*Math.sin(2*Math.PI*f*2.01*u))};
+     out[i]=.32*note(0,elegant?659:523)+.26*note(.064,elegant?880:659);
+    }else{
+     const f=elegant?850:220;
+     const env=Math.min(1,t/.002)*Math.exp(-t/(elegant?.018:.012));
+     out[i]=env*(.48*Math.sin(2*Math.PI*f*t)+.13*Math.sin(2*Math.PI*f*1.72*t)+(Math.random()*2-1)*.06*Math.exp(-t/.004));
+    }
+   }
+   const player=ctx.createBufferSource(),gain=ctx.createGain();player.buffer=buffer;gain.gain.value=Math.min(.12,x.sound.volume*.65);player.connect(gain);gain.connect(ctx.destination);player.start();
+  }catch{}
+ };
+ if(x.sound.enabled){const sound=el("button","rsvp-v2-sound");sound.type="button";const update=()=>{sound.textContent=enabled?"♪":"×";sound.setAttribute("aria-pressed",String(enabled));sound.setAttribute("aria-label",enabled?(en?"Mute effects":"Silenciar efeitos"):(en?"Enable effects":"Ativar efeitos"))};update();sound.onclick=()=>{enabled=!enabled;try{sessionStorage.setItem("libri-rsvp-v2-sound",enabled?"on":"off")}catch{}update();if(enabled)tone()};hero.prepend(sound)}
  const react=(kind)=>{if(matchMedia("(prefers-reduced-motion: reduce)").matches)return;
  if(mascot){clearTimeout(timer);mascot.classList.remove("rsvp-v2-bounce","rsvp-v2-sway","rsvp-v2-celebrate");void mascot.offsetWidth;mascot.classList.add(kind==="success"?"rsvp-v2-celebrate":kind==="neutral"||x.mascot.reaction==="sway"?"rsvp-v2-sway":"rsvp-v2-bounce");timer=setTimeout(()=>mascot.classList.remove("rsvp-v2-bounce","rsvp-v2-sway","rsvp-v2-celebrate"),750)}
- if(kind==="neutral"||x.effects.particle==="none")return;card.querySelectorAll(".rsvp-v2-spark").forEach(n=>n.remove());for(let i=0;i<(kind==="success"?9:4);i++){const p=el("span","rsvp-v2-spark");p.textContent={star:"★",petal:"❀",bubble:"○"}[x.effects.particle];p.setAttribute("aria-hidden","true");p.style.setProperty("--x",Math.cos(i*2.4)*85+"px");p.style.setProperty("--y",Math.sin(i*2.4)*65+"px");card.append(p);setTimeout(()=>p.remove(),750)}
+ if(kind!=="success"||x.effects.particle==="none")return;card.querySelectorAll(".rsvp-v2-spark").forEach(n=>n.remove());for(let i=0;i<(kind==="success"?9:4);i++){const p=el("span","rsvp-v2-spark");p.textContent={star:"★",petal:"❀",bubble:"○"}[x.effects.particle];p.setAttribute("aria-hidden","true");p.style.setProperty("--x",Math.cos(i*2.4)*85+"px");p.style.setProperty("--y",Math.sin(i*2.4)*65+"px");card.append(p);setTimeout(()=>p.remove(),750)}
  };
- root.addEventListener("click",ev=>{const b=ev.target.closest("button");if(!b||b.disabled)return;tone();if(b.dataset.r)react(b.dataset.r==="yes"?"advance":"neutral");else if(b.dataset.c)react(b.dataset.c==="yes"?"advance":"neutral")},true);
+ root.addEventListener("click",ev=>{const b=ev.target.closest("button");if(!b||b.disabled)return;tone();if(b.dataset.r)react(b.dataset.r==="yes"?"advance":"neutral")},true);
  const controller={advance(positive){react(positive?"advance":"neutral")},complete(status){if(status==="yes"){tone("success");react("success")}else react("neutral")},destroy(){clearTimeout(timer);if(ctx&&ctx.state!=="closed")ctx.close().catch(()=>{});document.removeEventListener("visibilitychange",visibility);observer?.disconnect()}};
  const visibility=()=>{page.classList.toggle("rsvp-v2-paused",document.hidden||!page.isConnected)};
  document.addEventListener("visibilitychange",visibility);
@@ -62,6 +87,7 @@ function mountWizard(root,event,controller,progressStyle){
  const panels=[xText(event,"attendance",tr("Você vem celebrar?","Will you celebrate with us?")),xText(event,"name",tr("Qual é o seu nome?","What's your name?")),xText(event,"companions",tr("Quem vem com você?","Who is coming with you?")),xText(event,"finish",tr("Tudo pronto?","Ready to send?"))].map(title=>{const p=make("section","rsvp-v2-panel");const h=make("h2","rsvp-v2-step-title",title);h.tabIndex=-1;p.append(h);return p});
  panels[0].append(choice);panels[1].append(nameField,decline);panels[2].append(companions);
  for(const n of nodes){if([nameField,choice,companions,decline].includes(n)||n.matches('input[type="hidden"]')||n.querySelector('[name="website"]'))continue;panels[3].append(n)}
+ const duplicateLabel=nameField.querySelector("label");if(duplicateLabel)duplicateLabel.textContent=tr("Nome completo","Full name");
  const progress=make("div","rsvp-v2-progress");progress.setAttribute("role","status");form.prepend(progress);
  const status=form.querySelector('[name="response_status"]'),companionChoice=companions.querySelector('[name="has_companion"]');
  let step=0;const available=()=>status.value==="no"||limit===1?[0,1,3]:[0,1,2,3];
@@ -70,7 +96,7 @@ function mountWizard(root,event,controller,progressStyle){
  nav(panels[2],"next",tr("Continuar","Continue"));nav(panels[2],"back",tr("Voltar","Back"),true);
  nav(panels[3],"back",tr("Voltar","Back"),true);
  const error=make("p","rsvp-v2-step-error");error.setAttribute("role","alert");form.append(...panels,error);
- const show=(focus=false)=>{const all=available();panels.forEach((p,i)=>p.hidden=i!==step);error.textContent="";progress.replaceChildren(...all.map(i=>{const v=make("span",i<=step?"on":"",progressStyle==="stars"?"★":"●");v.setAttribute("aria-hidden","true");return v}));progress.setAttribute("aria-label",tr("Etapa ","Step ")+(all.indexOf(step)+1)+tr(" de "," of ")+all.length);if(focus){panels[step].querySelector("h2").focus({preventScroll:true});root.closest(".public-card")?.scrollTo({top:0,behavior:"auto"});root.closest(".public-page")?.scrollTo({top:0,behavior:"auto"})}};
+ const show=(focus=false)=>{const all=available();panels.forEach((p,i)=>p.hidden=i!==step);error.textContent="";progress.replaceChildren(...all.map(i=>{const v=make("span",i<=step?"on":"",progressStyle==="stars"?"★":"●");v.setAttribute("aria-hidden","true");return v}));progress.setAttribute("aria-label",tr("Etapa ","Step ")+(all.indexOf(step)+1)+tr(" de "," of ")+all.length);if(focus){if(!matchMedia("(prefers-reduced-motion: reduce)").matches)panels[step].animate([{opacity:.35,transform:"translateY(5px)"},{opacity:1,transform:"translateY(0)"}],{duration:220,easing:"ease-out"});panels[step].querySelector("h2").focus({preventScroll:true});root.closest(".public-card")?.scrollTo({top:0,behavior:"auto"});root.closest(".public-page")?.scrollTo({top:0,behavior:"auto"})}};
  const fail=(message,field)=>{error.textContent=message;field?.focus();return false};
  const validate=()=>{
  if(step===1&&!name.value.trim())return fail(tr("Informe seu nome completo.","Enter your full name."),name);
