@@ -23,13 +23,13 @@
 .rsvp-v2 #publicFlow :is(.btn,.choice button):active:not(:disabled){transform:translateY(var(--v2-depth)) scale(.985);box-shadow:inset 0 2px 5px #0002}
 .rsvp-v2 #publicFlow .choice button.active{outline:2px solid var(--event-primary);outline-offset:2px}
 .rsvp-v2 #publicFlow .choice button.active:focus-visible{outline:3px solid var(--event-text)}
-.rsvp-v2-denim #publicFlow :is(.btn:not(.secondary,.danger,.ghost),.choice button.active:not([data-r="no"])){background:repeating-linear-gradient(45deg,#ffffff10 0 1px,transparent 1px 3px),repeating-linear-gradient(-45deg,#0000000b 0 1px,transparent 1px 3px),var(--event-primary);color:var(--event-button-text)}
+.rsvp-v2-denim #publicFlow :is(.btn:not(.secondary,.danger,.ghost),.choice button:is([data-r="yes"],.active:not([data-r="no"],[data-c="no"]))){background:repeating-linear-gradient(45deg,#ffffff10 0 1px,transparent 1px 3px),repeating-linear-gradient(-45deg,#0000000b 0 1px,transparent 1px 3px),var(--event-primary);color:var(--event-button-text)}
 .rsvp-v2-stitched #publicFlow :is(.btn,.choice button)::after{content:"";position:absolute;inset:5px;border:1.5px dashed currentColor;opacity:.55;border-radius:calc(var(--v2-radius) - 5px);pointer-events:none}
-.rsvp-v2-crystal #publicFlow :is(.btn:not(.secondary,.danger,.ghost),.choice button.active:not([data-r="no"])){background:linear-gradient(155deg,#ffffff60,transparent 40%,#ffffff20 42%,#00000012),var(--event-primary)}
-.rsvp-v2-gold #publicFlow :is(.btn:not(.secondary,.danger,.ghost),.choice button.active:not([data-r="no"])){background:linear-gradient(125deg,#0002,#fff6 32%,transparent 52%,#fff6 72%,#0001),var(--event-primary)}
-.rsvp-v2-leather #publicFlow :is(.btn:not(.secondary,.danger,.ghost),.choice button.active:not([data-r="no"])){background:radial-gradient(ellipse at top,#ffffff26,#0002),var(--event-primary)}
-.rsvp-v2-wood #publicFlow :is(.btn:not(.secondary,.danger,.ghost),.choice button.active:not([data-r="no"])){background:repeating-linear-gradient(3deg,#0001 0 1px,transparent 1px 5px),var(--event-primary)}
-.rsvp-v2-jelly #publicFlow :is(.btn:not(.secondary,.danger,.ghost),.choice button.active:not([data-r="no"])){background:linear-gradient(#fff5,transparent,#0001),var(--event-primary)}
+.rsvp-v2-crystal #publicFlow :is(.btn:not(.secondary,.danger,.ghost),.choice button:is([data-r="yes"],.active:not([data-r="no"],[data-c="no"]))){background:linear-gradient(155deg,#ffffff60,transparent 40%,#ffffff20 42%,#00000012),var(--event-primary)}
+.rsvp-v2-gold #publicFlow :is(.btn:not(.secondary,.danger,.ghost),.choice button:is([data-r="yes"],.active:not([data-r="no"],[data-c="no"]))){background:linear-gradient(125deg,#0002,#fff6 32%,transparent 52%,#fff6 72%,#0001),var(--event-primary)}
+.rsvp-v2-leather #publicFlow :is(.btn:not(.secondary,.danger,.ghost),.choice button:is([data-r="yes"],.active:not([data-r="no"],[data-c="no"]))){background:radial-gradient(ellipse at top,#ffffff26,#0002),var(--event-primary)}
+.rsvp-v2-wood #publicFlow :is(.btn:not(.secondary,.danger,.ghost),.choice button:is([data-r="yes"],.active:not([data-r="no"],[data-c="no"]))){background:repeating-linear-gradient(3deg,#0001 0 1px,transparent 1px 5px),var(--event-primary)}
+.rsvp-v2-jelly #publicFlow :is(.btn:not(.secondary,.danger,.ghost),.choice button:is([data-r="yes"],.active:not([data-r="no"],[data-c="no"]))){background:linear-gradient(#fff5,transparent,#0001),var(--event-primary)}
 .rsvp-v2-spark{position:absolute;left:50%;top:25%;z-index:5;color:var(--event-primary);pointer-events:none;animation:rsvp-v2-spark .7s ease-out forwards;font-size:23px}
 @keyframes rsvp-v2-spark{from{transform:scale(.4);opacity:1}to{transform:translate(var(--x),var(--y)) rotate(35deg);opacity:0}}
 @media(prefers-reduced-motion:reduce){.rsvp-v2-cloud,.rsvp-v2-float,.rsvp-v2-mascot,.rsvp-v2-mascot img,.rsvp-v2-spark{animation:none!important}.rsvp-v2-spark{display:none}.rsvp-v2 #publicFlow :is(.btn,.choice button){transition:none}}
@@ -55,3 +55,11 @@
 .rsvp-preview-host :is(.public-media,.public-overlay,.public-vignette){position:absolute}
 .rsvp-preview-host .public-card{width:min(100%,510px)!important;max-height:none;overflow:visible;margin:0;padding:20px}
 .rsvp-preview-host .public-card :is(input,textarea,select,button){scroll-margin-block:12px}
+
+/* O primeiro toque já mostra o material; a recusa mantém hierarquia secundária. */
+.rsvp-v2 #publicFlow .choice button[data-r="yes"]{opacity:1;color:var(--event-button-text);background-color:var(--event-primary);border-color:var(--event-primary)}
+.rsvp-v2 #publicFlow .choice button[data-r="no"]{opacity:1;background:color-mix(in srgb,var(--event-primary) 9%,white);color:var(--event-text)}
+.rsvp-v2 #publicFlow .choice button[data-r="no"].active{outline:2px solid var(--event-primary)}
+.rsvp-v2 #publicFlow :is(input:not([type="hidden"]),textarea){border-radius:calc(var(--v2-radius) - 2px);border-color:color-mix(in srgb,var(--event-primary) 24%,transparent)}
+.rsvp-v2 #publicFlow :is(input:not([type="hidden"]),textarea):focus{border-color:var(--event-primary);box-shadow:0 0 0 3px color-mix(in srgb,var(--event-primary) 16%,transparent)}
+.rsvp-v2 #publicFlow button:disabled{cursor:wait}
