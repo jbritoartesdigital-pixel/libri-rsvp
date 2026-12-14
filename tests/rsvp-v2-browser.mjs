@@ -37,9 +37,10 @@ try{
  async function open(){await page.goto(base+'/e/teste');await page.locator('.rsvp-v2-wizard').waitFor()}
  await open();
  await page.screenshot({path:artifact+'/01-entrada.png',animations:'disabled'});
- await panel(page).locator('[data-r=yes]').click();await next(page);
+ assert.equal(await panel(page).locator('#fp').isVisible(),true);await next(page);
  assert.match(await page.locator('.rsvp-v2-step-error').textContent(),/nome/i);
  await panel(page).locator('#fp').fill('Convidado fictício');await next(page);
+ await panel(page).locator('[data-wizard=back]').click();assert.equal(await panel(page).locator('#fp').inputValue(),'Convidado fictício');await next(page);await panel(page).locator('[data-r=yes]').click();
  await panel(page).locator('[data-c=yes]').click();await panel(page).locator('#fc').click();
  await panel(page).locator('.fname').fill('Criança fictícia');await panel(page).locator('.fchildage').fill('18');await next(page);
  assert.match(await page.locator('.rsvp-v2-step-error').textContent(),/idade/i);
@@ -50,8 +51,8 @@ try{
  assert.equal(payloads.length,2);assert.equal(payloads[0].creation_request_id,payloads[1].creation_request_id);assert.equal(payloads[1].members.length,2);assert.equal(String(payloads[1].members[1].child_age),'5');
  await page.screenshot({path:artifact+'/03-confirmado.png',animations:'disabled'});
  await page.goto(base+'/frame');const frame=page.frameLocator('iframe');await frame.locator('.rsvp-v2-wizard').waitFor();
- await panel(frame).locator('[data-r=no]').click();await panel(frame).locator('#fp').fill('Recusa fictícia');await next(frame);assert.equal(await panel(frame).locator('#freeSection').count(),0);await submit(frame);await frame.locator('#publicFlow .success').waitFor();assert.equal(payloads[2].response_status,'no');assert.deepEqual(payloads[2].members,[]);
- waitlist=true;event.max_people_per_rsvp=1;await open();await panel(page).locator('[data-r=yes]').click();await panel(page).locator('#fp').fill('Individual fictício');await next(page);await submit(page);await page.getByText('Lista de espera',{exact:true}).waitFor();assert.equal(payloads[3].members.length,1);
+ await panel(frame).locator('#fp').fill('Recusa fictícia');await next(frame);await panel(frame).locator('[data-r=no]').click();assert.equal(await panel(frame).locator('#freeSection').count(),0);await submit(frame);await frame.locator('#publicFlow .success').waitFor();assert.equal(payloads[2].response_status,'no');assert.deepEqual(payloads[2].members,[]);
+ waitlist=true;event.max_people_per_rsvp=1;await open();await panel(page).locator('#fp').fill('Individual fictício');await next(page);await panel(page).locator('[data-r=yes]').click();await submit(page);await page.getByText('Lista de espera',{exact:true}).waitFor();assert.equal(payloads[3].members.length,1);
  event.appearance_settings.experience.enabled=false;await page.goto(base+'/e/teste');await page.locator('#frf').waitFor();assert.equal(await page.locator('.rsvp-v2-wizard').count(),0);assert.deepEqual(errors,[]);
  console.log('RSVP V2: public renderer, mobile, iframe, validation, retry, waitlist, legacy passed');
  await ctx.close();
