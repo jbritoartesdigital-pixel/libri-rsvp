@@ -3,7 +3,7 @@ const one=(v,options,fallback)=>options.includes(v)?v:fallback;
 const number=(v,min,max,fallback)=>typeof v==="number"&&Number.isFinite(v)?Math.max(min,Math.min(max,v)):fallback;
 const color=(v,fallback)=>typeof v==="string"&&/^#[0-9a-f]{6}$/i.test(v)?v:fallback;
 const object=v=>v&&typeof v==="object"&&!Array.isArray(v)?v:{};
-const url=v=>{try{const u=new URL(v);return u.protocol==="https:"&&!u.username&&!u.password&&u.hostname==="midia.libriconvites.com.br"?u.href:""}catch{return ""}};
+const url=v=>{try{const u=new URL(v);return u.protocol==="https:"&&!u.username&&!u.password&&(u.hostname==="midia.libriconvites.com.br"||(typeof location!=="undefined"&&u.origin===location.origin&&u.pathname==="/preview-mascot.svg"))?u.href:""}catch{return ""}};
 export function normalizeExperience(value){
  const x=object(value);if(x.version!==2)return {version:2,enabled:false};
  const b=object(x.button),m=object(x.mascot),s=object(x.sound),e=object(x.effects);
