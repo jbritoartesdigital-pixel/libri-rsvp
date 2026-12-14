@@ -2,9 +2,9 @@
   "appearance_settings": {
     "background_color": "#D7EDFC",
     "card_color": "#FFFDF3",
-    "text_color": "#25466C",
+    "text_color": "#24446d",
     "muted_color": "#516A82",
-    "button_color": "#426D9B",
+    "button_color": "#2c609a",
     "button_text_color": "#FFFFFF",
     "card_style": "solid",
     "card_width": "medium",
@@ -24,13 +24,13 @@
           "type": "cloud",
           "count": 8,
           "duration_seconds": 12,
-          "opacity": 0.82
+          "opacity": 0.8
         },
         {
           "type": "star",
-          "count": 6,
+          "count": 5,
           "duration_seconds": 16,
-          "opacity": 0.38
+          "opacity": 0.5
         }
       ],
       "mascot": {
@@ -54,15 +54,20 @@
       "texts": {
         "attendance": "Você vem nessa aventura?",
         "name": "Qual é o seu nome?",
-        "companions": "Vai levar sua turma?",
-        "finish": "Tudo pronto?"
+        "companions": "Vai levar alguém?",
+        "finish": "Quer deixar um recadinho?"
       }
     }
   },
   "public_texts": {
-    "yes_button": "Pode contar comigo!",
-    "no_button": "Dessa vez não vou",
+    "yes_button": "Eu vou!",
+    "no_button": "Não vou conseguir ir",
     "success_title": "Presença confirmada!",
-    "success_message": "Uma grande aventura espera por você!"
+    "success_message": "Até a festa! ⭐",
+    "message_label": "Mensagem (opcional)",
+    "message_placeholder": "Escreva aqui, se quiser...",
+    "decline_hint": "",
+    "decline_title": "Resposta registrada",
+    "decline_message": "Obrigada por avisar!"
   }
 }
