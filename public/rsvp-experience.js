@@ -63,7 +63,7 @@ function mountWizard(root,event,controller,progressStyle){
  panels[0].append(choice);panels[1].append(nameField,decline);panels[2].append(companions);
  for(const n of nodes){if([nameField,choice,companions,decline].includes(n)||n.matches('input[type="hidden"]')||n.querySelector('[name="website"]'))continue;panels[3].append(n)}
  const progress=make("div","rsvp-v2-progress");progress.setAttribute("role","status");form.prepend(progress);
- const status=form.querySelector('[name="response_status"]'),companionChoice=form.querySelector('[name="has_companion"]');
+ const status=form.querySelector('[name="response_status"]'),companionChoice=companions.querySelector('[name="has_companion"]');
  let step=0;const available=()=>status.value==="no"||limit===1?[0,1,3]:[0,1,2,3];
  const nav=(p,action,label,secondary=false)=>{const b=make("button",secondary?"rsvp-v2-back":"btn block large",label);b.type="button";b.dataset.wizard=action;p.append(b);return b};
  nav(panels[1],"next",tr("Continuar","Continue"));nav(panels[1],"back",tr("Voltar","Back"),true);
