@@ -63,3 +63,44 @@
 .rsvp-v2 #publicFlow :is(input:not([type="hidden"]),textarea){border-radius:calc(var(--v2-radius) - 2px);border-color:color-mix(in srgb,var(--event-primary) 24%,transparent)}
 .rsvp-v2 #publicFlow :is(input:not([type="hidden"]),textarea):focus{border-color:var(--event-primary);box-shadow:0 0 0 3px color-mix(in srgb,var(--event-primary) 16%,transparent)}
 .rsvp-v2 #publicFlow button:disabled{cursor:wait}
+
+/* Visual revision 2: an airy scene, with a compact invitation panel. Pilot only. */
+.rsvp-v2.public-page{padding:14px 12px 30px;align-items:center;justify-items:center}
+.rsvp-v2 .public-card{width:min(100%,420px)!important;padding:0!important;background:transparent!important;box-shadow:none!important;border:0!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;overflow:visible;max-height:none}
+.rsvp-v2 .rsvp-v2-sky{position:fixed;inset:0;z-index:0;overflow:hidden}
+.rsvp-v2-denim:not(.has-media){background:linear-gradient(165deg,#a5d4f2 0%,#d9effc 53%,#f4f9ee 100%)!important}
+.rsvp-v2-crystal:not(.has-media){background:radial-gradient(ellipse at 20% 10%,#fff8ec,#f3e4e9 45%,#e8d2e0)!important}
+.rsvp-v2 .rsvp-v2-cloud{left:-230px;width:var(--size);height:calc(var(--size)*.34);opacity:var(--opacity);filter:drop-shadow(0 5px 8px #6597bc19);animation-name:rsvp-v2-drift2}
+.rsvp-v2 .rsvp-v2-cloud:nth-child(even){height:calc(var(--size)*.29);filter:blur(.5px)}
+@keyframes rsvp-v2-drift2{from{transform:translateX(0) translateY(0)}50%{transform:translateX(calc(50vw + 140px)) translateY(-12px)}to{transform:translateX(calc(100vw + 460px)) translateY(0)}}
+.rsvp-v2 .rsvp-v2-float{color:#c19138;animation-name:rsvp-v2-float2;top:auto;bottom:-32px}
+.rsvp-v2-crystal .rsvp-v2-float{color:#b77c98}
+@keyframes rsvp-v2-float2{0%{transform:translate(0,0) rotate(-12deg)}50%{transform:translate(30px,-55vh) rotate(20deg)}100%{transform:translate(-12px,-115vh) rotate(60deg)}}
+.rsvp-v2 .rsvp-v2-hero{position:relative;min-height:142px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding:12px 12px 18px;gap:5px;text-align:center}
+.rsvp-v2 .rsvp-v2-hero.has-mascot{display:grid;grid-template-columns:minmax(0,1fr) 108px;align-items:end;min-height:145px;text-align:left;padding:16px 6px 10px}
+.rsvp-v2 .rsvp-v2-hero-copy{min-width:0;padding:0 5px}
+.rsvp-v2 .rsvp-v2-hero .eyebrow{font-family:system-ui,sans-serif;font-size:10px;font-weight:750;letter-spacing:.11em;margin:0 0 6px;line-height:1.5}
+.rsvp-v2 .rsvp-v2-hero h1{font-family:Georgia,serif;font-size:clamp(23px,6vw,32px);font-weight:600;line-height:1.12;margin:0 0 5px;letter-spacing:-.03em}
+.rsvp-v2 .rsvp-v2-hero .date{font:500 11px/1.4 system-ui,sans-serif;margin:0 0 6px}
+.rsvp-v2 .rsvp-v2-hero p{font:400 12px/1.45 system-ui,sans-serif;margin:5px 0 0;max-width:32ch}
+.rsvp-v2 .rsvp-v2-hero .public-event-logo{width:96px;max-height:70px;margin:0 auto 2px}
+.rsvp-v2 .rsvp-v2-hero .rsvp-v2-mascot{width:min(100%,var(--v2-mascot-size));height:125px;margin:0 auto -3px;align-self:end;filter:drop-shadow(0 6px 5px #0002)}
+.rsvp-v2 .public-card .rsvp-v2-sound{position:absolute;top:0;right:0;width:36px;height:36px;background:#ffffff70;box-shadow:none;border-color:#0002;margin:0;z-index:3}
+.rsvp-v2 #publicFlow{position:relative;padding:23px 20px 17px;border:1px solid #ffffffb0;border-radius:24px;background:rgba(var(--event-card),.97);box-shadow:0 12px 32px #23415a20}
+.rsvp-v2-denim #publicFlow{outline:1px dashed #9cb2be;outline-offset:-7px}
+.rsvp-v2-crystal #publicFlow{background:linear-gradient(150deg,#fffdf9,#fff7f9);border:1px solid #d5b8ca;box-shadow:0 12px 30px #7d50621f}
+.rsvp-v2 .rsvp-v2-step-title{font:600 clamp(21px,5.8vw,26px)/1.22 Georgia,serif;letter-spacing:-.025em;margin:6px 0 18px}
+.rsvp-v2 .rsvp-v2-progress{gap:8px;margin:0 0 14px;font-size:14px}
+.rsvp-v2-denim .rsvp-v2-progress .on{color:#b17a24}
+.rsvp-v2 #publicFlow .choice{gap:6px}
+.rsvp-v2 #publicFlow :is(.btn,.choice button){min-height:48px;font:650 15px/1.25 system-ui,sans-serif;padding:13px 12px;margin-bottom:12px}
+.rsvp-v2 #publicFlow .choice button[data-r="no"]{background:#f6f2eb;border:1px solid #0002;box-shadow:0 3px 0 #c6bdb1;color:var(--event-text)}
+.rsvp-v2-crystal #publicFlow .choice button[data-r="no"]{background:#f9edf2;box-shadow:0 3px 0 #d9c1ce}
+.rsvp-v2 #publicFlow .choice button[data-r="no"]:active{box-shadow:none;transform:translateY(3px)}
+.rsvp-v2-stitched #publicFlow .choice button[data-r="no"]::after{opacity:.24}
+.rsvp-v2 #publicFlow .field label{font:600 12px/1.5 system-ui,sans-serif;margin-bottom:5px}
+.rsvp-v2 #publicFlow .members-editor h3{font:600 15px/1.4 system-ui,sans-serif;margin:0 0 9px}
+.rsvp-v2 #publicFlow .rsvp-v2-back{font-size:13px;color:var(--event-text);text-decoration:none}
+.rsvp-v2 .rsvp-v2-spark{color:#c39137}
+@media(max-width:360px){.rsvp-v2 #publicFlow{padding:20px 15px 14px}.rsvp-v2 .rsvp-v2-hero.has-mascot{grid-template-columns:minmax(0,1fr) 90px}.rsvp-v2 .rsvp-v2-hero .rsvp-v2-mascot{height:110px}}
+@media(prefers-reduced-motion:reduce){.rsvp-v2 .rsvp-v2-cloud,.rsvp-v2 .rsvp-v2-float{animation:none!important;transform:translateX(235px)}}
