@@ -1,0 +1,58 @@
+// Public RSVP V2: real public files, local fake API, no production access.
+import assert from 'node:assert/strict';
+import {createServer} from 'node:http';
+import {readFileSync,mkdirSync} from 'node:fs';
+import {resolve,extname} from 'node:path';
+import {chromium} from 'playwright';
+const artifact=resolve('.artifacts/rsvp-v2');mkdirSync(artifact,{recursive:true});
+const preset=JSON.parse(readFileSync('examples/rsvp-v2-brinquedos.json','utf8'));
+const payloads=[];let failNext=false,waitlist=false;
+const event={...preset,id:'fixture',slug:'teste',title:'Festa de teste',event_date:'2027-06-01',status:'active',accepting_rsvp:true,rsvp_mode:'free',background_type:'none',max_people_per_rsvp:4,extra_fields:{child_age:true,dietary:true,love_message:true}};
+const mime={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.png':'image/png','.svg':'image/svg+xml','.json':'application/json','.webp':'image/webp'};
+const server=createServer(async(req,res)=>{
+ const p=new URL(req.url,'http://localhost').pathname;
+ const send=(status,body,ct='application/json; charset=utf-8')=>{res.writeHead(status,{'content-type':ct,'cache-control':'no-store'});res.end(body)};
+ if(p==='/api/public/events/teste')return send(200,JSON.stringify({event}));
+ if(p==='/api/public/events/teste/rsvp'&&req.method==='POST'){
+  let body='';for await(const chunk of req)body+=chunk;payloads.push(JSON.parse(body));
+  if(failNext){failNext=false;return send(503,JSON.stringify({error:'Falha fictícia'}))}
+  return send(200,JSON.stringify(waitlist?{waitlisted:true,message:'Aguardando vaga'}:{ok:true,qr:[]}));
+ }
+ if(p==='/frame')return send(200,'<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><iframe title="RSVP" style="width:100%;height:720px;border:0" src="/e/teste?embed=1"></iframe>','text/html');
+ if(p.startsWith('/api/'))return send(501,JSON.stringify({error:'Fixture only'}));
+ const path=p.startsWith('/e/')?'/index.html':p;
+ if(path.includes('..')||!/^\/[a-zA-Z0-9_./-]+$/.test(path))return send(404,'not found','text/plain');
+ try{return send(200,readFileSync('public'+path),mime[extname(path)]||'application/octet-stream')}catch{return send(404,'not found','text/plain')}
+});
+await new Promise(ok=>server.listen(0,'127.0.0.1',ok));const base='http://127.0.0.1:'+server.address().port;
+let browser;
+try{
+ browser=await chromium.launch({channel:'chrome',headless:true});
+ const ctx=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,locale:'pt-BR',reducedMotion:'reduce'});
+ await ctx.route('**/*',r=>r.request().url().startsWith(base+'/')?r.continue():r.abort());
+ const page=await ctx.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
+ const panel=scope=>scope.locator('.rsvp-v2-panel:visible');
+ const next=scope=>panel(scope).locator('[data-wizard=next]').click();
+ const submit=scope=>panel(scope).locator('button:not([type])').click();
+ async function open(){await page.goto(base+'/e/teste');await page.locator('.rsvp-v2-wizard').waitFor()}
+ await open();
+ await page.screenshot({path:artifact+'/01-entrada.png',animations:'disabled'});
+ await panel(page).locator('[data-r=yes]').click();await next(page);
+ assert.match(await page.locator('.rsvp-v2-step-error').textContent(),/nome/i);
+ await panel(page).locator('#fp').fill('Convidado fictício');await next(page);
+ await panel(page).locator('[data-c=yes]').click();await panel(page).locator('#fc').click();
+ await panel(page).locator('.fname').fill('Criança fictícia');await panel(page).locator('.fchildage').fill('18');await next(page);
+ assert.match(await page.locator('.rsvp-v2-step-error').textContent(),/idade/i);
+ await panel(page).locator('.fchildage').fill('5');await next(page);
+ await page.screenshot({path:artifact+'/02-finalizar.png',animations:'disabled'});
+ failNext=true;await submit(page);await page.waitForFunction(()=>document.querySelector('#frf')?.dataset.sending!=='1');
+ assert.equal(payloads.length,1);await submit(page);await page.locator('#publicFlow .success').waitFor();
+ assert.equal(payloads.length,2);assert.equal(payloads[0].creation_request_id,payloads[1].creation_request_id);assert.equal(payloads[1].members.length,2);assert.equal(String(payloads[1].members[1].child_age),'5');
+ await page.screenshot({path:artifact+'/03-confirmado.png',animations:'disabled'});
+ await page.goto(base+'/frame');const frame=page.frameLocator('iframe');await frame.locator('.rsvp-v2-wizard').waitFor();
+ await panel(frame).locator('[data-r=no]').click();await panel(frame).locator('#fp').fill('Recusa fictícia');await next(frame);assert.equal(await panel(frame).locator('#freeSection').count(),0);await submit(frame);await frame.locator('#publicFlow .success').waitFor();assert.equal(payloads[2].response_status,'no');assert.deepEqual(payloads[2].members,[]);
+ waitlist=true;event.max_people_per_rsvp=1;await open();await panel(page).locator('[data-r=yes]').click();await panel(page).locator('#fp').fill('Individual fictício');await next(page);await submit(page);await page.getByText('Lista de espera',{exact:true}).waitFor();assert.equal(payloads[3].members.length,1);
+ event.appearance_settings.experience.enabled=false;await page.goto(base+'/e/teste');await page.locator('#frf').waitFor();assert.equal(await page.locator('.rsvp-v2-wizard').count(),0);assert.deepEqual(errors,[]);
+ console.log('RSVP V2: public renderer, mobile, iframe, validation, retry, waitlist, legacy passed');
+ await ctx.close();
+}finally{await browser?.close();await new Promise(ok=>server.close(ok))}
