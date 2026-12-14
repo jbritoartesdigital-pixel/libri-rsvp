@@ -1,0 +1,193 @@
+LIBRI RSVP V2 — PLANEJAMENTO DE PRODUTO E IMPLEMENTAÇÃO
+Data: 14/12/2026
+Status: DIREÇÃO CRIATIVA APROVADA; PLANEJAMENTO TÉCNICO; IMPLEMENTAÇÃO A INICIAR
+Natureza: documento de continuidade do produto, NÃO é blueprint de convite individual.
+Escopo: experiência pública do RSVP Livre e ferramenta local auxiliar Libri Chroma Studio.
+Este documento não autoriza deploy, alteração de preço, contratação de serviços pagos, alteração de eventos existentes ou mudança na confirmação gratuita por WhatsApp.
+
+0. LEIA PRIMEIRO — COMO RETOMAR
+Este TXT é a referência de continuidade da conversa de planejamento. Leia-o integralmente antes de propor ou implementar mudanças. Não reabra decisões criativas aprovadas sem motivo técnico concreto. Confira o HEAD atual, branches e PRs abertos antes de iniciar; os caminhos abaixo foram conferidos no main durante o planejamento, mas podem mudar. Separe decisões aprovadas de propostas técnicas a validar. O próximo passo é implementar um protótipo isolado do motor visual com dados fictícios e um personagem de teste, em branch própria; em paralelo lógico, preparar a ferramenta Chroma Studio. Não publicar sem homologação e autorização explícita. Manter este TXT atualizado por fase, com commit, arquivos alterados, testes realmente executados, pendências e próximo passo. Não afirmar que uma fase está pronta apenas por ter código.
+
+1. MOTIVAÇÃO E RESULTADO ESPERADO
+A confirmação gratuita pelo WhatsApp ganhou acabamento e interações temáticas; o RSVP Livre pago não deve parecer um formulário inferior. O adicional deve combinar beleza, resposta sensorial, organização automática dos convidados e integração natural com o convite.
+O vídeo do convite já encantou o convidado. NÃO criar segunda abertura, introdução cinematográfica, envelope obrigatório ou cena que atrase o formulário. Abrir direto no modal, no máximo com transição curta e discreta, sem impedir o toque.
+Direção aprovada: uma microcena viva, com respiro visual, cenário em camadas, personagem único opcional, botões com material temático e sensação física de clique, som curtinho e reações por código. Manter nome comercial RSVP Livre nesta fase; não criar outro adicional nem mudar preço por conta própria.
+A confirmação WhatsApp permanece bonita e funcional. Não degradar o gratuito para favorecer o pago.
+
+2. REGRAS NÃO NEGOCIÁVEIS DA PRODUÇÃO
+A produtora poderá fornecer NO MÁXIMO três mídias criativas e um JSON por evento:
+- Fundo opcional (imagem estática, por exemplo WebP).
+- Monograma opcional (PNG transparente ou formato suportado).
+- UM único personagem opcional (imagem ou vídeo curto; caso de vídeo com chroma, processado automaticamente pelo aplicativo local).
+- JSON de configuração.
+Nenhuma imagem de botão, partícula, nuvem, borda, moldura, costura, ícone decorativo, variação de pose, GIF separado por etapa ou arquivo de som exclusivo é exigida.
+O código cria todos os demais elementos. Arquivos derivados automaticamente do mesmo personagem (poster estático, saída transparente, variantes de compatibilidade) não contam como produção criativa adicional. Sem obrigar a produtora a desenhar três personagens ou gerar vários vídeos.
+Em casamento, debutante ou tema adulto, usar monograma ou ornamento animado, sem personagem obrigatório. Sem personagem, o RSVP deve continuar premium.
+Não gerar imagens automaticamente nem encomendar serviços externos como requisito deste fluxo.
+
+3. REFERÊNCIAS REAIS DO CÓDIGO (LEITURA EM 14/12/2026)
+Repositório principal: https://github.com/jbritoartesdigital-pixel/libri-rsvp
+Repositório de convites: https://github.com/jbritoartesdigital-pixel/libri-convites-html
+- public/app.js: DEFAULT_APPEARANCE, safeAppearance(), DEFAULT_TEXTS, safeTexts(), appearanceTab(), appearanceControls(), collectAppearance(), prévia de aparência, publicApp(), freeRsvp() e success(). publicApp renderiza fundo com imagem/vídeo e card; freeRsvp monta um formulário único com exibição condicional. success já tem resumo, calendário e QR quando aplicável.
+- public/styles.css: .btn:active hoje retorna translateY(0); .choice button usa seleção por cor, .choice button.active sobe 1px. Precisam de camada visual e feedback tátil para V2, sem afetar admin/RSVP legado.
+- public/libri-json-tools.js: importação/exportação aceita appearance_settings e public_texts, merge por objeto no nível superior; verificar merge profundo controlado para novos objetos.
+- src/index.js: normalizeAppearance() aproximadamente linha 4109 usa lista explícita de propriedades; adicionar JSON apenas no front não basta, campos desconhecidos são descartados. publicEvent() ~3989 expõe appearance_settings e textos. Verificar regras de update e permissões, serialização, normalização, upload e remoção de mídia.
+- src/index.js: MEDIA_KINDS já inclui background_image, background_video, cover, logo, other; tipos e limites de mídia existentes. Novo personagem deve ter papel próprio, validado, com URL pública segura e tratamento de exclusão; não fingir que já há suporte.
+- public/index.html: carrega styles.css e scripts com versões; atualizar cache/versionamento de módulos novos conforme padrão.
+- Exemplo do convite integrado: libri-convites-html/bernardo-1-aninho/index.html, abrirRsvp() ~1300 valida URL e usa embed=1 em iframe de outro domínio; fecha modal sem reiniciar música/card. config.json usa rsvpUrl e tema do convite.
+- Exemplo visual do WhatsApp: libri-convites-html/maite-4-aninhos/index.html ~548 e ~638 tem translateY(2/3px) ao pressionar; usar como referência, não modificar convite existente.
+Arquitetura importante: convite hospeda um iframe; o RSVP é aplicativo separado. CSS do convite não personaliza diretamente o iframe. Configuração temática deve ficar salva por evento no RSVP e funcionar no link direto também. Evitar duplicar configuração em dois sistemas. Não alterar código individual dos convites como regra. Se precisar ajustar integração futura, fazer no motor de convites, com compatibilidade retroativa e aprovação.
+
+4. ESCOPO FUNCIONAL DO RSVP LIVRE
+Preservar endpoints, armazenamento, permissões, QR, idade de crianças, capacidade, fila de espera, limites, idioma, cadastro de acompanhantes, recados, painel, exportação, mesas e regras atuais. Não inventar recurso que já não exista; conferir cada regra antes de refatorar.
+V2 ativada por evento, inicialmente apenas modo free. Lista fechada, admin e RSVPs sem V2 mantêm comportamento atual; não aplicar CSS global.
+Fluxo recomendado, adaptável conforme configuração existente:
+A. Modal abre direto: pergunta de presença, ações positivas e negativas claras; personagem já presente; nada bloqueando.
+B. Identificação: nome individual obrigatório; manter outros campos necessários conforme regras do evento.
+C. Se sim e permitido: perguntar acompanhante; se não, pular; permitir adultos/crianças, idade quando exigida, remover/adicionar e validar limites. Se apenas uma pessoa permitida, pular etapa.
+D. Recadinho e campos extras habilitados; mensagens opcionais não devem obrigar etapa vazia. Pode juntar com resumo/identificação se for mais rápido.
+E. Envio: impedir duplo clique, manter dados ao falhar, mostrar envio em andamento e mensagem de erro. Usar creation_request_id/idempotência e payload atual; só celebrar após sucesso real da API. Lista de espera NÃO é presença confirmada.
+F. Resultado: presença confirmada, recusa acolhedora, espera/encerrado ou falha, cada um distinto. Preservar calendário e QR onde habilitados e retorno ao convite. Não reiniciar vídeo nem perder posição/estado desnecessariamente. Voltar entre etapas sem perder dados; recusa pula campos exclusivos de presentes.
+A decisão final de ordem e quantidade de telas depende da prévia, mantendo fluxo curto; não criar telas apenas para exibir efeitos. Suporte a teclado, foco, labels, contraste, leitores de tela e teclado virtual.
+
+5. ARQUITETURA VISUAL — CENÁRIO VIVO EM CAMADAS
+Camada 0: fundo estático opcional ou gradiente CSS. Sem mídia, renderizar tema completo por código.
+Camada 1: cenário ambiente procedural: nuvens, estrelas, bolhas, pétalas, poeirinha, borboletas, brilhos etc. CSS/SVG/canvas simples quando necessário. Atravessar o fundo lentamente, velocidades diferentes, opacidades e tamanhos variados; exemplo Toy Story: nuvens passeando atrás do personagem e do card com sensação de profundidade. Não bloquear clique (pointer-events:none), nem poluir campos/textos. Sem flashes fortes, sem movimento brusco.
+Camada 2: personagem/monograma em posição consistente, discreta, com espaço reservado e sem interferir no teclado. Personagem em loop natural, independente do formulário. Manter o mesmo nó de mídia ao trocar etapas para evitar reiniciar vídeo. Separar transformação do loop (elemento interno) e reação (wrapper externo).
+Camada 3: conteúdo, botões e campos temáticos, alto contraste, bom respiro, leitura fácil. Layout compacto responsivo e sem rolagem dupla onde possível; testar telas pequenas e área segura.
+Camada 4: efeitos transitórios de interação e conclusão: estrela, brilho, pétala, bolha etc. Intensidade baixa e duração curta; sem chuva de confetes a cada clique. Não ocultar mensagens.
+Abertura: nenhuma; transição de 120–200 ms sugerida e não bloqueante.
+Ambiente: lento (referência 12–30 s por percurso, ajustável); reações curtas (300–650 ms sugeridos). Fundo e personagem independentes, sem reiniciar com mudança de etapa.
+Três ritmos aprovados: fundo lento, personagem vivo, botão imediato.
+
+6. BOTÕES E COMPONENTES 100% POR CÓDIGO
+Criar biblioteca modular de materiais por CSS/SVG e propriedades customizadas, não imagens raster obrigatórias: jeans com trama/costura, couro, madeira, tecido/pelúcia, cristal, metal acetinado/dourado, pergaminho, gelatina/aquático, espacial, lúdico e minimalista. Paleta, contorno, costura, raio, textura, relevo, sombra, tipografia, acabamento e ícones combináveis pelo JSON. Materiais são presets, não temas rígidos; mesma base aceita cores distintas.
+Botões principais, escolhas, voltar, +/−, remover e demais ações devem ter feedback consistente, com hierarquia visual. Não transformar botões secundários/destrutivos em CTA principal. Seleção persistente distinta de estado pressionado. Não só mudança de cor.
+Pressão real: sombra de base de ~3–6 px, translateY proporcional e pequena redução de escala (ex. .985) enquanto pressionado; sombra diminui; retorno elástico discreto. Responder ao pointer/touch e teclado; sem atrasar ação real. Não depender de hover. Manter foco visível e estado disabled/loading. Área de toque adequada (referência >=44 px).
+Som curto no clique após gesto do usuário, volumes baixos, preferencialmente biblioteca procedural/sintetizada ou arquivos reutilizáveis licenciados; plim cristal, clique brinquedo, toc madeira, pop, bolha, bip suave. Som de avanço e sucesso distintos opcionais; não reproduzir em digitação nem em erro como comemoração. Evitar duplicação de áudio por listeners. Controle pequeno de som/mudo dentro do modal, com aria-label e estado visível; preferência por sessão/dispositivo, não global no evento. Não tocar automaticamente na abertura; respeitar bloqueio de áudio do navegador/iframe, música do convite e preferências. Vibração opcional somente quando suportada, nunca obrigatória. Interface plenamente funcional sem áudio ou vibração.
+Campos: textura/borda discretas, foco temático, legibilidade preservada. Indicador de etapa por estrelas, pétalas, pérolas ou formas SVG com progresso real e alternativa acessível.
+
+7. PERSONAGEM ÚNICO E REAÇÕES
+Produzir apenas um vídeo curto (sugestão 3–6 s), câmera fixa, enquadramento consistente, sem fala, fundo sólido e uniforme, movimentos naturais leves, começo/fim compatíveis com loop; ou usar imagem estática. Personagem deve caber inteiro e não encostar nas bordas. Chroma verde como padrão, azul se roupa/acessórios verdes. Evitar sombras fortes e elementos verde/azul semelhantes ao chroma.
+Reações por código: salto suave, balanço, inclinação, pequeno giro, brilho, escala, partículas posicionadas perto do personagem ou da varinha, balão breve opcional. Aplicar ao mesmo arquivo, sem troca de pose nem exigir novos vídeos. O salto do mascote e nuvens em movimento foram aprovados. CSS não inventa um joinha real ou movimento de membros que não exista no vídeo; não prometer isso. Opcional futuro: um único vídeo com segmentos de gestos e timecodes, só se realmente útil e fácil; não obrigatório na primeira versão.
+Reação de confirmação positiva ao avançar validamente; recusa com movimento neutro/acolhedor; erro não celebra; conclusão só após retorno confirmado da API. Debounce/limite de frequência, sem empilhar partículas. Se personagem falhar, fallback para poster estático, monograma ou nenhum; sem imagem quebrada e sem bloquear o formulário. Respeitar reduced motion e modo sem mídia; pausar quando modal/página não visível quando tecnicamente possível.
+
+8. LIBRI CHROMA STUDIO — APLICATIVO LOCAL INDEPENDENTE
+Objetivo: ferramenta separada, semelhante ao fluxo do Libri Optimizer, para remover automaticamente fundo verde/azul de vídeo de personagem sem edição manual. Windows; processamento local; sem mensalidade nem upload externo por padrão. Inspecionar a ferramenta anterior se estiver disponível antes de escolher empacotamento; sua implementação não foi confirmada neste diagnóstico. Nome provisório Libri Chroma Studio.
+Interface: arrastar arquivo MP4/MOV/WebM ou selecionar; preview original e transparente com checkerboard; seleção de cor verde/azul ou amostra de pixel; intensidade/tolerância; suavização de borda; despill (reduzir reflexo de chroma); corte automático com margem estável para toda a duração (não recortar quadro a quadro causando tremor); preview em movimento; tamanho/FPS/qualidade; estimativa e tamanho real; botão processar, progresso, cancelar, escolher pasta e abrir pasta. Preservar original. Erros claros (codec, permissão, espaço, mídia corrompida, falta de FFmpeg).
+Proposta técnica: FFmpeg local (verificar build, licença e distribuição; sem dependência de serviço pago). Detectar stream/resolução/FPS/duração com ffprobe. Pipeline: chroma key + alpha, despill com cuidado para não remover cores reais, recorte global conservador, resize, fps, tirar áudio, compressão e geração de poster do mesmo clipe. Validar transparência de saída em fundos claros/escuros e pixels alfa reais; não confundir checkerboard queimado no vídeo com transparência.
+Formato inicial a homologar: WebP animado transparente + poster WebP/PNG; testar peso, qualidade, suporte e looping em Safari iOS/Chrome Android. Se necessário avaliar WebM VP9 alpha e fallback adequado, sem presumir transparência em todos os navegadores; HEVC com alpha apenas se houver codificação e suporte comprovados. Não usar MP4 comum como arquivo transparente. Não impor GIF pesado. Meta inicial sugerida: 320–480 px no maior lado, 12–20 fps, 3–6 s, arquivo ideal <=1 MB e ajustar qualidade conforme teste. Limites são propostas, não restrições comerciais aprovadas. A saída deve ter nome previsível e manter derivadas na mesma pasta.
+Alternativa se pré-processamento não for viável: chroma no navegador por WebGL/Canvas, somente opt-in e após medir desempenho/CORS, fallback estático e pausa quando invisível. Preferência é processamento antecipado para não sobrecarregar celular já reproduzindo convite.
+Entrega da ferramenta: código-fonte + instruções + executável/empacotamento Windows se ambiente permitir, teste real de conversão, manual breve; não afirmar executável funcional sem testar. Repositório/pasta específica da ferramenta será escolhida após inventário; não criar app ou repo extra sem necessidade. Não acoplar deploy do RSVP à ferramenta.
+Se personagem com transparência já pronta ou PNG, permitir pular Chroma Studio.
+
+9. JSON V2 — CONTRATO PROPOSTO (NÃO ACEITO HOJE)
+Manter formato de importação existente; incluir objeto versionado appearance_settings.experience (nome técnico proposto), com enabled=false ou ausência como legado. Usar enums/listas permitidas e limites, URLs HTTPS validadas para mídias, nunca JS/CSS/HTML arbitrários no JSON. Mesclar valores existentes de forma previsível (incluindo objetos aninhados), preservar preferências e campos ao editar admin/exportar/reimportar, sem apagar regras do evento. Importação deve mostrar prévia e mudanças antes de salvar, indicar campos inválidos e não sobrescrever convidados. Preferência de som do visitante não deve ser persistida como escolha global.
+Exemplo ilustrativo (URLs e nomes de ativos são placeholders, não mídias publicadas):
+{
+  "appearance_settings": {
+    "background_color": "#D7EDFC",
+    "card_color": "#FFFDF3",
+    "text_color": "#25466C",
+    "button_color": "#426D9B",
+    "button_text_color": "#FFFFFF",
+    "experience": {
+      "version": 2,
+      "enabled": true,
+      "layout": "compact",
+      "opening": "none",
+      "button": {
+        "material": "denim",
+        "stitching": true,
+        "depth": 5,
+        "radius": 15,
+        "press_effect": "sink",
+        "edge_color": "#244365",
+        "secondary_material": "paper"
+      },
+      "field": {"material": "paper", "radius": 12},
+      "ambient": [
+        {"type": "cloud", "count": 5, "duration_seconds": 22, "opacity": 0.45, "direction": "right", "size": "mixed", "parallax": true}
+      ],
+      "mascot": {
+        "enabled": true,
+        "source": "https://example.invalid/personagem.webp",
+        "poster": "https://example.invalid/personagem-poster.webp",
+        "position": "top_right",
+        "size": 110,
+        "loop": true,
+        "reaction": "bounce",
+        "decline_reaction": "gentle_sway",
+        "success_reaction": "celebrate"
+      },
+      "sound": {"enabled": true, "click": "toy_click", "success": "soft_chime", "volume": 0.18},
+      "effects": {"particle": "star", "intensity": "subtle", "trigger": "step_complete"},
+      "progress": {"style": "stars"},
+      "motion": {"respect_reduced_motion": true}
+    }
+  },
+  "public_texts": {
+    "yes_button": "Pode contar comigo!",
+    "no_button": "Dessa vez não vou",
+    "success_title": "Presença confirmada!",
+    "success_message": "Uma grande aventura espera por você!",
+    "decline_title": "Resposta registrada"
+  }
+}
+Fundo e monograma usam preferencialmente os campos existentes (background_image_url, logo_url) e upload por evento; não duplicar URL. source/poster devem ser vinculados a mídia real pelo admin ou URL segura validada, nunca caminhos relativos ambíguos. Importador deve permitir importar estilo antes/depois de upload e não exigir editar JSON para cada URL se puder vincular automaticamente. O JSON final terá documentação de todos os campos, defaults, valores e exemplos válidos. Texto de etapas hoje em parte hardcoded: acrescentar chaves normalizadas PT/EN para as novas perguntas, ações, campos, espera/erros e mensagens (preservar textos obrigatórios claros). Permitir propriedades temáticas extras seguras, não programação arbitrária.
+Meta técnica: adicionar experiência dentro do JSON persistido existente, evitando migration de banco se não precisar. Se precisar de nova categoria de mídia ou schema, auditar e planejar migration reversível; não alterar produção sem autorização.
+
+10. EXEMPLOS DE KITS CRIATIVOS (PROCEDURAIS, NÃO MÍDIAS OBRIGATÓRIAS)
+Toy Story (referência principal aprovada): céu/nuvens lentas em camadas, botões de jeans com costura e relevo, estrelas de xerife no progresso, um caubói animado que pula ao avançar, clique de brinquedo e pequenas estrelas. Não usar música/sons originais sem licença.
+Cinderela: cristal/acetinado azul e prata, brilhos lentos, Fada Madrinha em loop único, partículas perto da varinha e plim suave, estrelas. Sem segunda abertura.
+Boiadeira: couro/costura/madeira, nuvens e poeira discreta, ferraduras/estrelas procedurais, toc suave.
+Pooh: mel, tons aquarelados, botões orgânicos, abelhinhas e gotinhas por código.
+Fundo do mar: gelatina/cristal, bolhas subindo, ondulação e pop.
+Jardim: pétalas e borboletas SVG, borda delicada, sininho.
+Astronauta: estrelas cintilantes, órbitas simples, botão espacial, bip.
+Casamento/15 anos: monograma opcional, partículas/pétalas, metal acetinado ou papel, efeito sutil sem personagem.
+Criar presets combináveis por material + ambiente + efeito + som, NÃO desenvolver código por tema individual. Piloto principal Toy Story ou mascote de teste autorizado, sem usar dados reais de cliente; piloto elegante sem personagem para confirmar flexibilidade. Não exigir produzir exemplos de todos os temas para a primeira release.
+
+11. ADMIN E FLUXO DE PRODUÇÃO
+Preservar importação JSON existente, adicionar preview da experiência V2 real (mesmo renderer público, sem POST real), testar clique, som, reações, etapas, recusa, conclusão fictícia e reset de preview; simular viewport celular, fundo, personagem e ausência de mídia. Não inventar outro sistema administrativo complexo nem duplicar configurações.
+A produtora faz: convite normalmente -> (opcional) vídeo único -> Chroma Studio -> upload do fundo/monograma/personagem (somente o necessário) -> importar JSON -> prévia e salvar -> homologar/publicar quando autorizado.
+Upload independente de mídia por evento, não sobrescrever outro evento; aplicar permissão já existente, preview e remoção com fallback, validar tipo e tamanho. Se editar cores/textos no admin, preservar V2, não apagar objeto. JSON exportado deve permitir reuso de presets sem dados de convidados nem URLs privadas desnecessárias. Não mudar permissões de clientes sem aprovação.
+Modo embed: testar iframe atual, fechamento, scroll, teclado, música, voltar ao convite e fallback direto. Se necessário, criar protocolo postMessage mínimo com validação de origin/source e tipos permitidos, apenas para ciclo de visibilidade/retorno; não transmitir dados pessoais ou aceitar estilos inseguros por mensagem. Não depender de alteração de todos os convites já publicados.
+
+12. DESEMPENHO, ACESSIBILIDADE E SEGURANÇA
+Sem bibliotecas grandes obrigatórias, sem chamadas externas para partículas/sons, sem carregar todos os presets/mídias; CSS transform/opacity preferidos, limite de partículas e animações, liberar listeners/timers; pausar oculto e limpar na desmontagem. Lazy load/preload seletivo, mídia não bloqueante, fallback imediato. Considerar iframe oculto que continua ativo. Medir em dispositivo móvel real e rede lenta; meta sugerida: formulário interativo antes da mídia, efeitos sem travar teclado ou scroll, estabilidade visual e baixo consumo. Evitar afirmar 60fps sem medir.
+prefers-reduced-motion: parar loops e reações grandes, manter feedback não animado; contraste de texto, estados com mais que cor, foco visível, aria-live para resultado/erros, botões reais, navegação de teclado e toque; som opcional, sem flashes. Personagem/partículas decorativos e aria-hidden quando apropriado.
+Escapar texto, validar URLs e origem de mídia, propriedades numéricas finitas, enums, limites de objetos/arrays; bloquear HTML/JS arbitrário e injeção CSS. Preservar rate limits, honeypot, regras do servidor, idempotência, capacidade e privacidade. Não colocar credenciais, nomes de convidados, mídia privada ou dados pessoais no repo/documento. Não enfraquecer restrições de iframe ou CSP para fazer efeito funcionar. Sem alterações em dados reais no teste.
+
+13. FASES E CHECKLIST DE CONTINUIDADE
+[x] Direção de produto e produção definida.
+[x] Auditoria inicial de arquivos reais RSVP e convites (leitura, não execução).
+[x] Documento TXT de continuidade.
+[ ] Fase 0: confirmar HEAD atual, PRs, workflow de deploy, inventário do Optimizer e mídia de teste; criar branch isolada de implementação a partir da base apropriada.
+[ ] Fase 1: protótipo de motor visual (CSS/SVG, materiais, pressão, som/mudo, nuvens lentas, partículas, personagem único e salto); sem API real. Piloto infantil e elegante.
+[ ] Fase 2: contrato JSON normalizado no servidor e front, import/export/merge/validação, upload personagem/derivadas e preview admin. Compatibilidade legado por flag.
+[ ] Fase 3: refatorar freeRsvp para etapas curtas preservando as regras e payload; integrar reações e estados de resultado reais.
+[ ] Fase 4: Chroma Studio local, conversão e preview com amostra; saída transparente e poster, teste de qualidade/compatibilidade. Pode ser desenvolvido independentemente das fases 1–3.
+[ ] Fase 5: integração visual final em iframe e link direto, validar produção com no máximo três mídias e JSON; piloto sem dados reais.
+[ ] Fase 6: aprovação visual da responsável; ajustes; validação direcionada e revisão de diff; preparar release, rollback e instruções.
+[ ] Fase 7: somente após autorização explícita, publicar de modo controlado; verificar em produção sem registrar respostas falsas, acompanhar piloto e preservar legado. Registrar status/commit no TXT.
+Ordem preferida: validar visual primeiro e não gastar tempo com pipeline de mídia complexo antes de confirmar a experiência. Chroma Studio pode usar mídia estática/fixture no protótipo inicial.
+Sem executar centenas de workflows repetidos. Preferir conjunto pequeno e direcionado de testes, executar build completo uma vez quando necessário, não acionar deploy ou alterar workflows sem motivo. Se falhar, corrigir causa e reexecutar teste relevante.
+
+14. CRITÉRIOS DE ACEITAÇÃO
+- Abre direto, sem segunda abertura; navegação clara e rápida.
+- Botões visivelmente afundam no toque, retornam e mostram seleção; materiais inteiramente por código.
+- Nuvens do piloto movem-se lentamente atrás do personagem; cenário não atrapalha campos. Mesmo mascote permanece e pula via código; não há segundo vídeo de reação exigido.
+- Som curto por ação com mudo; não competir com música nem impedir confirmação. Sem áudio, tudo funciona.
+- O único clipe pode ser processado localmente com transparência real, preview e fallback; verificar Safari iOS e Chrome Android. Imagem/monograma e ausência de personagem funcionam.
+- JSON importado preserva configurações e permite salvar/exportar/reimportar; eventos antigos não mudam; lista fechada intacta.
+- Confirmar sim/não, limite 1, acompanhantes adultos/crianças e idade, campos extras, voltar, erro de rede, duplicidade, espera, evento fechado, idiomas, QR/calendário/retorno conforme regras, dados corretos no servidor de teste.
+- Não celebrar antes do sucesso real; evitar perda de dados e dupla submissão.
+- Testar mobile estreito, teclado aberto, iframe, link direto, rede lenta, redução de movimento, falha de mídia, mudo e navegação acessível. Registrar o que foi testado e o que não foi.
+- Admin oferece preview fiel; fluxo de produção sem artes de botão/ornamento e sem arquivos de gesto extras. A responsável aprova antes de publicar.
+
+15. FORA DE ESCOPO E PENDÊNCIAS
+Sem rebranding obrigatório, mudanças de preços, novas funcionalidades comerciais não aprovadas, alteração de RSVP lista fechada, redesenho de todo painel, novo banco, nova abertura, três vídeos por personagem ou revisão em massa de convites antigos. Não contratar serviços pagos. Ajustar apenas o indispensável à experiência e ao gerenciamento de mídia.
+Ainda a validar: formato transparente final/peso real, empacotamento Windows, integração de upload, comportamento de áudio e pausa no iframe, limites do JSON e ordem final das etapas. A proposta de nome Libri Chroma Studio é provisória.
+Estado na criação deste documento: somente leitura/análise dos repositórios e planejamento; nenhuma implementação, build, teste de dispositivo ou deploy realizado. Não dizer que já está pronto.
+Próxima ação concreta: branch de implementação isolada, protótipo visual com nuvens/jeans/mascote único/salto/som e caso elegante; apresentar prévia para aprovação antes de ampliar a implementação. Atualizar o checklist neste TXT ao concluir cada fase.
