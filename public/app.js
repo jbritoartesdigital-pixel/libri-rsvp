@@ -1,3 +1,4 @@
+import {mountExperience} from './rsvp-experience.js?v=20261214-v2';
 import {guestPlanning} from './guest-planning.js?v=20261209-7';
 import {openGuestImport} from './import-wizard.js?v=20261019-confirmed-homonyms-v1';
 import {parseFamilyLimit,effectiveFamilyLimit,flexibleRemainingSlots,pendingRegisteredMembers} from './family-limits.js?v=20261019-strict-review-v1';
@@ -1042,7 +1043,7 @@ async function publicApp(slug){
   ${a.logo_url?`<img class="public-event-logo" src="${esc(a.logo_url)}" alt="">`:""}${a.cover_url?`<img src="${esc(a.cover_url)}" alt="" style="width:100%;max-height:190px;object-fit:cover;border-radius:18px;margin-bottom:16px">`:""}
   <div class="eyebrow">${esc(t.eyebrow)}</div><h1>${esc(e.title)}</h1><div class="date" style="color:${a.muted_color}">${fmtDateLang(e.event_date,L)}${e.event_time?` • ${esc(e.event_time)}`:""}</div><p style="color:${a.muted_color}">${esc(e.welcome_message||t.intro)}</p>${e.rsvp_deadline?`<span class="chip" style="margin-bottom:14px">${tr(L,"Confirme até","RSVP by")} ${fmtDateLang(e.rsvp_deadline,L)}</span>`:""}<div id="publicFlow"></div></section></main>`;
   if(!e.accepting_rsvp)return closedPublic(e);
-  e.rsvp_mode==="list"?(e.extra_fields?.multi_guest_confirmation?multiGuestLookup(e):publicLookup(e)):freeRsvp(e);
+  if(e.rsvp_mode==="list"){e.extra_fields?.multi_guest_confirmation?multiGuestLookup(e):publicLookup(e)}else{freeRsvp(e);const flow=document.querySelector("#publicFlow");flow._libriExperience=mountExperience(flow,e)}
  }catch(err){app.innerHTML=`<main class="public-page"><section class="public-card"><h1>${tr(activeInterfaceLanguage,"Convite indisponível","Invitation unavailable")}</h1><p>${esc(err.message)}</p></section></main>`}
 }
 function closedPublic(e){const L=eventLang(e),t=safeTexts(e);document.querySelector("#publicFlow").innerHTML=`<div class="success"><div class="bubble">♡</div><h2>${esc(t.closed_title)}</h2><p>${esc(translateServerMessage(e.closed_reason||tr(L,"O período de confirmação foi encerrado.","The RSVP period has ended."),L))}</p></div>`}
@@ -1355,6 +1356,7 @@ function success(e,status,qr=[]){
  document.querySelector("#publicFlow").innerHTML=`<div class="success"><div class="bubble">${yes?"✓":"♡"}</div><h2>${esc(yes?t.success_title:t.decline_title)}</h2><p>${esc(yes?t.success_message:t.decline_message)}</p>${details}<div class="success-actions">${calendar}${back}</div>${qr.length?`<div class="notice" style="margin-top:18px"><strong>QR de entrada</strong><p>Guarde seu QR para apresentar na recepção.</p>${qr.map(q=>`<div><strong>${esc(q.name)}</strong><a class="btn secondary block" href="${esc(q.url)}" target="_blank" rel="noopener">Abrir meu QR</a></div>`).join("")}</div>`:""}</div>`;
 
 
+ document.querySelector("#publicFlow")?._libriExperience?.complete(status);
  const calendarBtn=document.querySelector("#successCalendar");
  if(calendarBtn)calendarBtn.onclick=()=>openCalendarMenu(e);
 }
