@@ -22,9 +22,15 @@
       "ambient": [
         {
           "type": "cloud",
+          "count": 8,
+          "duration_seconds": 12,
+          "opacity": 0.82
+        },
+        {
+          "type": "star",
           "count": 6,
-          "duration_seconds": 24,
-          "opacity": 0.55
+          "duration_seconds": 16,
+          "opacity": 0.38
         }
       ],
       "mascot": {
@@ -37,7 +43,7 @@
       "sound": {
         "enabled": true,
         "click": "toy_click",
-        "volume": 0.15
+        "volume": 0.1
       },
       "effects": {
         "particle": "star"
