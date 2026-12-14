@@ -85,8 +85,8 @@ function mountWizard(root,event,controller,progressStyle){
  const en=event.appearance_settings?.interface_language==="en",tr=(pt,enText)=>en?enText:pt;
  const nodes=[...form.children],limit=Number(event.max_people_per_rsvp||0)||null;
  const make=(tag,cls,txt)=>{const n=document.createElement(tag);n.className=cls;if(txt)n.textContent=txt;return n};
- const panels=[xText(event,"attendance",tr("Você vem celebrar?","Will you celebrate with us?")),xText(event,"name",tr("Qual é o seu nome?","What's your name?")),xText(event,"companions",tr("Quem vem com você?","Who is coming with you?")),xText(event,"finish",tr("Tudo pronto?","Ready to send?"))].map(title=>{const p=make("section","rsvp-v2-panel");const h=make("h2","rsvp-v2-step-title",title);h.tabIndex=-1;p.append(h);return p});
- panels[0].append(choice);panels[1].append(nameField,decline);panels[2].append(companions);
+ const panels=[xText(event,"name",tr("Qual é o seu nome?","What's your name?")),xText(event,"attendance",tr("Você vem celebrar?","Will you celebrate with us?")),xText(event,"companions",tr("Quem vem com você?","Who is coming with you?")),xText(event,"finish",tr("Tudo pronto?","Ready to send?"))].map(title=>{const p=make("section","rsvp-v2-panel");const h=make("h2","rsvp-v2-step-title",title);h.tabIndex=-1;p.append(h);return p});
+ panels[0].append(nameField);panels[1].append(choice);panels[2].append(companions);panels[3].append(decline);
  for(const n of nodes){if([nameField,choice,companions,decline].includes(n)||n.matches('input[type="hidden"]')||n.querySelector('[name="website"]'))continue;panels[3].append(n)}
  const duplicateLabel=nameField.querySelector("label");if(duplicateLabel){duplicateLabel.textContent=tr("Nome completo","Full name");duplicateLabel.htmlFor=name.id;duplicateLabel.classList.add("rsvp-v2-name-label")}
  const gateTitle=companions.querySelector(".members-editor > h3");if(gateTitle)gateTitle.classList.add("rsvp-v2-gate-title");
@@ -94,14 +94,14 @@ function mountWizard(root,event,controller,progressStyle){
  const status=form.querySelector('[name="response_status"]'),companionChoice=companions.querySelector('[name="has_companion"]');
  let step=0;const scene=root.closest(".public-page");const available=()=>status.value==="no"||limit===1?[0,1,3]:[0,1,2,3];
  const nav=(p,action,label,secondary=false)=>{const b=make("button",secondary?"rsvp-v2-back":"btn block large",label);b.type="button";b.dataset.wizard=action;p.append(b);return b};
- nav(panels[1],"next",tr("Continuar","Continue"));nav(panels[1],"back",tr("Voltar","Back"),true);
+ nav(panels[0],"next",tr("Continuar","Continue"));nav(panels[1],"back",tr("Voltar","Back"),true);
  nav(panels[2],"next",tr("Continuar","Continue"));nav(panels[2],"back",tr("Voltar","Back"),true);
  nav(panels[3],"back",tr("Voltar","Back"),true);
  const error=make("p","rsvp-v2-step-error");error.setAttribute("role","alert");form.append(...panels,error);
  const show=(focus=false)=>{if(scene)scene.dataset.rsvpStep=String(step);const all=available();panels.forEach((p,i)=>p.hidden=i!==step);error.textContent="";progress.replaceChildren(...all.map(i=>{const v=make("span",i<=step?"on":"",progressStyle==="stars"?"★":"●");v.setAttribute("aria-hidden","true");return v}));progress.setAttribute("aria-label",tr("Etapa ","Step ")+(all.indexOf(step)+1)+tr(" de "," of ")+all.length);const send=panels[3].querySelector("button:not([type])");if(send)send.textContent=status.value==="no"?tr("Enviar resposta","Send response"):tr("Confirmar presença","Confirm attendance");if(focus){if(!matchMedia("(prefers-reduced-motion: reduce)").matches)panels[step].animate([{opacity:.35,transform:"translateY(5px)"},{opacity:1,transform:"translateY(0)"}],{duration:220,easing:"ease-out"});panels[step].querySelector("h2").focus({preventScroll:true});root.closest(".public-card")?.scrollTo({top:0,behavior:"auto"});root.closest(".public-page")?.scrollTo({top:0,behavior:"auto"})}};
  const fail=(message,field)=>{error.textContent=message;field?.focus();return false};
  const validate=()=>{
- if(step===1&&!name.value.trim())return fail(tr("Informe seu nome completo.","Enter your full name."),name);
+ if(step===0&&!name.value.trim())return fail(tr("Informe seu nome completo.","Enter your full name."),name);
  if(step===2&&status.value==="yes"&&limit!==1){
  if(!companionChoice?.value)return fail(tr("Informe se você vai levar acompanhante.","Tell us whether you are bringing anyone."),companions.querySelector("button"));
  if(companionChoice.value==="yes"){
@@ -111,7 +111,7 @@ function mountWizard(root,event,controller,progressStyle){
  }}
  return true};
  const next=()=>{if(!validate())return;const all=available();step=all[Math.min(all.length-1,all.indexOf(step)+1)];show(true);controller.advance(status.value==="yes")};
- form.addEventListener("click",ev=>{const b=ev.target.closest("button");if(!b)return;if(b.dataset.r&&step===0){step=1;show(true)}else if(b.dataset.wizard==="next")next();else if(b.dataset.wizard==="back"){const all=available();step=all[Math.max(0,all.indexOf(step)-1)];show(true)}});
- form.addEventListener("submit",ev=>{if(step!==3){ev.preventDefault();ev.stopImmediatePropagation();if(step===1||step===2)next()}},true);
+ form.addEventListener("click",ev=>{const b=ev.target.closest("button");if(!b)return;if(b.dataset.r&&step===1){step=available()[2];show(true)}else if(b.dataset.wizard==="next")next();else if(b.dataset.wizard==="back"){const all=available();step=all[Math.max(0,all.indexOf(step)-1)];show(true)}});
+ form.addEventListener("submit",ev=>{if(step!==3){ev.preventDefault();ev.stopImmediatePropagation();if(step===0||step===2)next()}},true);
  form.classList.add("rsvp-v2-wizard");show();
 }
