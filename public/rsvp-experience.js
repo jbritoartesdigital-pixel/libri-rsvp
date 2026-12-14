@@ -11,7 +11,7 @@ export function normalizeExperience(value){
  ambient:(Array.isArray(x.ambient)?x.ambient:[]).slice(0,3).map(v=>{const a=object(v);return{type:one(a.type,["cloud","star","petal","bubble"],"cloud"),count:Math.floor(number(a.count,0,8,5)),duration_seconds:number(a.duration_seconds,10,60,22),opacity:number(a.opacity,0,.8,.4)}}),
  mascot:{enabled:m.enabled===true,source:url(m.source),poster:url(m.poster),size:number(m.size,60,140,104),reaction:one(m.reaction,["bounce","sway"],"bounce")},
  sound:{enabled:s.enabled===true,click:one(s.click,["toy_click","chime","wood","bubble"],"toy_click"),volume:number(s.volume,0,.3,.15)},
- effects:{particle:one(e.particle,["star","petal","bubble","none"],"none")},progress:{style:one(x.progress?.style,["stars","dots"],"dots")}};
+ effects:{particle:one(e.particle,["star","petal","bubble","none"],"none")},texts:Object.fromEntries(["attendance","name","companions","finish"].map(k=>[k,typeof x.texts?.[k]==="string"?x.texts[k].trim().slice(0,100):""])),progress:{style:one(x.progress?.style,["stars","dots"],"dots")}};
 }
 export function mountExperience(root,event){
  const x=normalizeExperience(event.appearance_settings?.experience);
@@ -42,11 +42,16 @@ export function mountExperience(root,event){
  if(kind==="neutral"||x.effects.particle==="none")return;card.querySelectorAll(".rsvp-v2-spark").forEach(n=>n.remove());for(let i=0;i<(kind==="success"?9:4);i++){const p=el("span","rsvp-v2-spark");p.textContent={star:"★",petal:"❀",bubble:"○"}[x.effects.particle];p.setAttribute("aria-hidden","true");p.style.setProperty("--x",Math.cos(i*2.4)*85+"px");p.style.setProperty("--y",Math.sin(i*2.4)*65+"px");card.append(p);setTimeout(()=>p.remove(),750)}
  };
  root.addEventListener("click",ev=>{const b=ev.target.closest("button");if(!b||b.disabled)return;tone();if(b.dataset.r)react(b.dataset.r==="yes"?"advance":"neutral");else if(b.dataset.c)react(b.dataset.c==="yes"?"advance":"neutral")},true);
- const controller={advance(positive){react(positive?"advance":"neutral")},complete(status){if(status==="yes"){tone("success");react("success")}else react("neutral")}};
+ const controller={advance(positive){react(positive?"advance":"neutral")},complete(status){if(status==="yes"){tone("success");react("success")}else react("neutral")},destroy(){clearTimeout(timer);if(ctx&&ctx.state!=="closed")ctx.close().catch(()=>{});document.removeEventListener("visibilitychange",visibility);observer?.disconnect()}};
+ const visibility=()=>{page.classList.toggle("rsvp-v2-paused",document.hidden||!page.isConnected)};
+ document.addEventListener("visibilitychange",visibility);
+ const observer=typeof IntersectionObserver==="function"?new IntersectionObserver(entries=>{page.classList.toggle("rsvp-v2-paused",document.hidden||!entries[0]?.isIntersecting)}):null;
+ observer?.observe(page);
  mountWizard(root,event,controller,x.progress.style);
  return controller;
 }
 
+const xText=(event,key,fallback)=>normalizeExperience(event.appearance_settings?.experience).texts?.[key]||fallback;
 function mountWizard(root,event,controller,progressStyle){
  const form=root.querySelector("#frf"),name=form?.querySelector("#fp"),choice=form?.querySelector(".choice"),companions=form?.querySelector("#freeSection"),decline=form?.querySelector("#declineHint");
  if(!form||!name||!choice||!companions||!decline)return;
@@ -54,7 +59,7 @@ function mountWizard(root,event,controller,progressStyle){
  const en=event.appearance_settings?.interface_language==="en",tr=(pt,enText)=>en?enText:pt;
  const nodes=[...form.children],limit=Number(event.max_people_per_rsvp||0)||null;
  const make=(tag,cls,txt)=>{const n=document.createElement(tag);n.className=cls;if(txt)n.textContent=txt;return n};
- const panels=[tr("Você vem celebrar?","Will you celebrate with us?"),tr("Qual é o seu nome?","What's your name?"),tr("Quem vem com você?","Who is coming with you?"),tr("Tudo pronto?","Ready to send?")].map(title=>{const p=make("section","rsvp-v2-panel");const h=make("h2","rsvp-v2-step-title",title);h.tabIndex=-1;p.append(h);return p});
+ const panels=[xText(event,"attendance",tr("Você vem celebrar?","Will you celebrate with us?")),xText(event,"name",tr("Qual é o seu nome?","What's your name?")),xText(event,"companions",tr("Quem vem com você?","Who is coming with you?")),xText(event,"finish",tr("Tudo pronto?","Ready to send?"))].map(title=>{const p=make("section","rsvp-v2-panel");const h=make("h2","rsvp-v2-step-title",title);h.tabIndex=-1;p.append(h);return p});
  panels[0].append(choice);panels[1].append(nameField,decline);panels[2].append(companions);
  for(const n of nodes){if([nameField,choice,companions,decline].includes(n)||n.matches('input[type="hidden"]')||n.querySelector('[name="website"]'))continue;panels[3].append(n)}
  const progress=make("div","rsvp-v2-progress");progress.setAttribute("role","status");form.prepend(progress);
@@ -65,7 +70,7 @@ function mountWizard(root,event,controller,progressStyle){
  nav(panels[2],"next",tr("Continuar","Continue"));nav(panels[2],"back",tr("Voltar","Back"),true);
  nav(panels[3],"back",tr("Voltar","Back"),true);
  const error=make("p","rsvp-v2-step-error");error.setAttribute("role","alert");form.append(...panels,error);
- const show=(focus=false)=>{const all=available();panels.forEach((p,i)=>p.hidden=i!==step);error.textContent="";progress.replaceChildren(...all.map(i=>{const v=make("span",i<=step?"on":"",progressStyle==="stars"?"★":"●");v.setAttribute("aria-hidden","true");return v}));progress.setAttribute("aria-label",tr("Etapa ","Step ")+(all.indexOf(step)+1)+tr(" de "," of ")+all.length);if(focus){panels[step].querySelector("h2").focus({preventScroll:true});root.closest(".public-card")?.scrollTo({top:0,behavior:"auto"})}};
+ const show=(focus=false)=>{const all=available();panels.forEach((p,i)=>p.hidden=i!==step);error.textContent="";progress.replaceChildren(...all.map(i=>{const v=make("span",i<=step?"on":"",progressStyle==="stars"?"★":"●");v.setAttribute("aria-hidden","true");return v}));progress.setAttribute("aria-label",tr("Etapa ","Step ")+(all.indexOf(step)+1)+tr(" de "," of ")+all.length);if(focus){panels[step].querySelector("h2").focus({preventScroll:true});root.closest(".public-card")?.scrollTo({top:0,behavior:"auto"});root.closest(".public-page")?.scrollTo({top:0,behavior:"auto"})}};
  const fail=(message,field)=>{error.textContent=message;field?.focus();return false};
  const validate=()=>{
  if(step===1&&!name.value.trim())return fail(tr("Informe seu nome completo.","Enter your full name."),name);
@@ -74,7 +79,7 @@ function mountWizard(root,event,controller,progressStyle){
  if(companionChoice.value==="yes"){
  const names=[...companions.querySelectorAll(".fname")];if(!names.length)return fail(tr("Adicione pelo menos um acompanhante.","Add at least one companion."),companions.querySelector("#fa"));
  const blank=names.find(i=>!i.value.trim());if(blank)return fail(tr("Preencha o nome ou remova o campo.","Enter a name or remove the field."),blank);
- if(event.extra_fields?.child_age){const age=[...companions.querySelectorAll(".fchildage")].find(i=>!/^\\d{1,2}$/.test(i.value.trim())||Number(i.value)>17);if(age)return fail(tr("Informe a idade da criança (0 a 17).","Enter the child's age (0 to 17)."),age)}
+ if(event.extra_fields?.child_age){const age=[...companions.querySelectorAll(".fchildage")].find(i=>!/^[0-9]{1,2}$/.test(i.value.trim())||Number(i.value)>17);if(age)return fail(tr("Informe a idade da criança (0 a 17).","Enter the child's age (0 to 17)."),age)}
  }}
  return true};
  const next=()=>{if(!validate())return;const all=available();step=all[Math.min(all.length-1,all.indexOf(step)+1)];show(true);controller.advance(status.value==="yes")};
