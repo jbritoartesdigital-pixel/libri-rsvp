@@ -1,16 +1,18 @@
-LIBRI CHROMA STUDIO — MVP PARA WINDOWS
-Processamento local. Não envia vídeos para a internet.
-Requisitos: Python 3.10+ com Tkinter, FFmpeg no PATH com libwebp_anim e Pillow (prévia).
-1. Instale Python e FFmpeg de fontes oficiais, se ainda não estiverem disponíveis.
-2. No terminal da pasta: python -m pip install Pillow
-3. Abra: python chroma_studio.py (ou use abrir_chroma.cmd).
-4. Selecione o vídeo e a pasta, fundo verde/azul, tolerância e suavização.
-5. Clique em Prévia do recorte. A prévia mostra o primeiro quadro, não o vídeo inteiro.
-6. Clique Remover fundo. Saída: nome-transparente.webp e nome-poster.png.
-7. No RSVP, envie o WebP e opcionalmente o poster, selecione ambos e salve.
-Se o personagem tiver roupas da cor do chroma, use outra cor de fundo na produção.
-A saída não sobrescreve arquivos. O original permanece intacto.
-Empacotamento opcional (ainda não validado em Windows): python -m pip install pyinstaller Pillow
-Depois: python -m PyInstaller --noconfirm --onefile --windowed --name LibriChromaStudio chroma_studio.py
-O FFmpeg continua sendo requisito externo; não há executável pronto anexado.
-CLI: python chroma_studio.py arquivo.mp4 pasta_saida --screen green --size 400 --fps 15
+LIBRI CHROMA STUDIO | versão inicial para teste
+
+1. Extraia os arquivos em uma pasta do Windows.
+2. Tenha Python 3.10+ com Tkinter, Pillow e FFmpeg com libwebp_anim.
+   Se faltar Pillow: python -m pip install Pillow
+   Pode copiar ffmpeg.exe compatível do Optimizer para esta pasta ou usar o PATH.
+3. Abra abrir_chroma.cmd.
+4. Escolha vídeo, pasta, cor verde/azul, tolerância e suavização.
+5. Prévia animada mostra os primeiros 3 segundos em loop.
+6. Recorte automático retira espaço vazio usando a mesma área em todos os quadros.
+7. Remover fundo gera nome-transparente.webp e nome-poster.png.
+8. No RSVP V2, selecione o WebP e opcionalmente o PNG de segurança.
+
+Processamento local; não substitui original nem saídas existentes.
+Sugestão: 400 px e 15 FPS; se ultrapassar 10 MB, reduza tamanho/FPS.
+Executável opcional: instale PyInstaller e Pillow no Windows, depois execute gerar_exe.cmd.
+O FFmpeg continua sendo necessário; o EXE ainda não foi construído ou validado no Windows.
+Testado no Linux: conversão verde/azul, 12 quadros, transparência, recorte estável, prévia animada, poster, proteção de arquivos; interface Tkinter exercitada em Xvfb.
