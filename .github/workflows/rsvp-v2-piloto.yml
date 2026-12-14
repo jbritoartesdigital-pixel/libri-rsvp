@@ -1,4 +1,4 @@
-name: Piloto visual RSVP V2 - revisão 2
+name: Piloto visual RSVP V2 - revisão 3
 on:
   push:
     branches: ['preview/rsvp-v2-piloto']
@@ -44,15 +44,15 @@ jobs:
             return 1
           }
           check / 'LABORATÓRIO DE CONVITES'
-          check /rsvp-experience.css 'Visual revision 2'
-          check /rsvp-experience.js 'Short damped acoustic'
+          check /rsvp-experience.css 'Visual revision 3'
+          check /rsvp-experience.js 'rsvp-v2-toyroom'
           check /api/public/events/piloto-infantil 'preview-only'
           check '/e/piloto-infantil?embed=1' 'id="app"'
           echo "PILOTO_URL=$URL/"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: piloto-visual-r2
+          name: piloto-visual-r3
           path: .artifacts/rsvp-v2/
           include-hidden-files: true
           if-no-files-found: ignore
