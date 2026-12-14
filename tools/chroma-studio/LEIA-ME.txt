@@ -1,0 +1,16 @@
+LIBRI CHROMA STUDIO — MVP PARA WINDOWS
+Processamento local. Não envia vídeos para a internet.
+Requisitos: Python 3.10+ com Tkinter, FFmpeg no PATH com libwebp_anim e Pillow (prévia).
+1. Instale Python e FFmpeg de fontes oficiais, se ainda não estiverem disponíveis.
+2. No terminal da pasta: python -m pip install Pillow
+3. Abra: python chroma_studio.py (ou use abrir_chroma.cmd).
+4. Selecione o vídeo e a pasta, fundo verde/azul, tolerância e suavização.
+5. Clique em Prévia do recorte. A prévia mostra o primeiro quadro, não o vídeo inteiro.
+6. Clique Remover fundo. Saída: nome-transparente.webp e nome-poster.png.
+7. No RSVP, envie o WebP e opcionalmente o poster, selecione ambos e salve.
+Se o personagem tiver roupas da cor do chroma, use outra cor de fundo na produção.
+A saída não sobrescreve arquivos. O original permanece intacto.
+Empacotamento opcional (ainda não validado em Windows): python -m pip install pyinstaller Pillow
+Depois: python -m PyInstaller --noconfirm --onefile --windowed --name LibriChromaStudio chroma_studio.py
+O FFmpeg continua sendo requisito externo; não há executável pronto anexado.
+CLI: python chroma_studio.py arquivo.mp4 pasta_saida --screen green --size 400 --fps 15
