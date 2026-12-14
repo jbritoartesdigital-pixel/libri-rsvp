@@ -1,42 +1,34 @@
-name: Piloto isolado RSVP V2
+name: Piloto isolado RSVP V2 - verificar endereço
 on:
   push:
     branches: ['preview/rsvp-v2-piloto']
     paths: ['.github/workflows/rsvp-v2-piloto.yml']
 permissions:
   contents: read
-concurrency:
-  group: libri-rsvp-v2-piloto
-  cancel-in-progress: true
 jobs:
-  preview:
+  verify:
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 3
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-      - name: Conferir ambiente isolado
-        run: |
-          node --input-type=module -e "import fs from 'node:fs'; const c=JSON.parse(fs.readFileSync('wrangler.preview.jsonc')); if(c.name!=='libri-rsvp-v2-piloto'||c.main!=='preview-worker.js'||c.d1_databases||c.r2_buckets||c.routes||c.route||c.kv_namespaces||c.services||c.env)process.exit(1)"
-          npm install --no-audit --no-fund
-          npm run vendor:pdf
-          node --check preview-worker.js
-          node --check public/rsvp-experience.js
-          npx wrangler deploy --config wrangler.preview.jsonc --dry-run --outdir /tmp/libri-rsvp-preview
-      - name: Publicar somente o piloto sem banco e sem domínio de produção
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      - name: Verificar piloto existente sem novo deploy
         run: |
           set -euo pipefail
-          npx wrangler deploy --config wrangler.preview.jsonc --name libri-rsvp-v2-piloto | tee /tmp/piloto.log
-          URL=$(grep -Eo 'https://libri-rsvp-v2-piloto\.[a-zA-Z0-9.-]+\.workers\.dev' /tmp/piloto.log | head -1 || true)
-          if [ -z "$URL" ]; then echo "::error::Endereço workers.dev não retornado"; exit 1; fi
-          curl -fsS --retry 4 --retry-delay 2 "$URL/" | grep -q 'LABORATÓRIO DE CONVITES'
-          curl -fsS --retry 4 --retry-delay 2 "$URL/api/public/events/piloto-infantil" | grep -q 'preview-only'
-          curl -fsS "$URL/e/piloto-infantil?embed=1" | grep -q 'id="app"'
-          echo "PILOTO_URL=$URL"
-          echo "### Piloto visual isolado" >> "$GITHUB_STEP_SUMMARY"
+          URL=https://libri-rsvp-v2-piloto.jbrito-artesdigital.workers.dev
+          check() {
+            local route="$1" marker="$2" status
+            for i in 1 2 3 4 5 6; do
+              status=$(curl -sS --max-time 10 -o /tmp/preview-body -w '%{http_code}' "$URL$route" || true)
+              echo "$route HTTP $status (tentativa $i)"
+              if [ "$status" = 200 ] && grep -q "$marker" /tmp/preview-body; then return 0; fi
+              sleep 3
+            done
+            head -c 500 /tmp/preview-body || true
+            return 1
+          }
+          check / 'LABORATÓRIO DE CONVITES'
+          check /api/public/events/piloto-infantil 'preview-only'
+          check '/e/piloto-infantil?embed=1' 'id="app"'
+          check /api/public/events/piloto-elegante 'preview-only'
+          check /preview-mascot.svg '<svg'
+          echo "PILOTO_URL=$URL/"
           echo "$URL/" >> "$GITHUB_STEP_SUMMARY"
