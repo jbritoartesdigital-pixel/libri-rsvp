@@ -22,9 +22,9 @@
       "ambient": [
         {
           "type": "petal",
-          "count": 7,
-          "duration_seconds": 24,
-          "opacity": 0.55
+          "count": 12,
+          "duration_seconds": 14,
+          "opacity": 0.48
         }
       ],
       "mascot": {
@@ -37,7 +37,7 @@
       "sound": {
         "enabled": true,
         "click": "chime",
-        "volume": 0.15
+        "volume": 0.1
       },
       "effects": {
         "particle": "petal"
