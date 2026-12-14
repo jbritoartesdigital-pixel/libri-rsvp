@@ -104,3 +104,43 @@
 .rsvp-v2 .rsvp-v2-spark{color:#c39137}
 @media(max-width:360px){.rsvp-v2 #publicFlow{padding:20px 15px 14px}.rsvp-v2 .rsvp-v2-hero.has-mascot{grid-template-columns:minmax(0,1fr) 90px}.rsvp-v2 .rsvp-v2-hero .rsvp-v2-mascot{height:110px}}
 @media(prefers-reduced-motion:reduce){.rsvp-v2 .rsvp-v2-cloud,.rsvp-v2 .rsvp-v2-float{animation:none!important;transform:translateX(235px)}}
+
+/* Visual revision 3 — toy-room, playful physical materials, less copy. */
+.rsvp-v2 .rsvp-v2-hero-copy :is(.eyebrow,h1,.date,p){position:absolute!important;width:1px;height:1px;padding:0;margin:-1px!important;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.rsvp-v2 .rsvp-v2-hero-copy .chip{font-size:11px}
+.rsvp-v2 .rsvp-v2-name-label,.rsvp-v2 .rsvp-v2-gate-title{position:absolute!important;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.rsvp-v2 .rsvp-v2-hero{min-height:84px;padding:5px 0 12px}
+.rsvp-v2-toyroom:not(.has-media){background:linear-gradient(180deg,#63b7ef 0%,#99d5fb 65%,#e0f2ff 100%)!important}
+.rsvp-v2-toyroom .rsvp-v2-sky{z-index:0}
+.rsvp-v2-toyroom .rsvp-v2-cloud{filter:none;opacity:calc(var(--opacity)*1.1);height:calc(var(--size)*.32)}
+.rsvp-v2-toyroom .rsvp-v2-float{color:#ffe098;text-shadow:0 1px 1px #805e4144}
+.rsvp-v2-toyroom .public-card{width:min(100%,392px)!important}
+.rsvp-v2-toyroom .rsvp-v2-hero.has-mascot{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;min-height:170px;padding:4px 12px 0;gap:0}
+.rsvp-v2-toyroom .rsvp-v2-hero .rsvp-v2-mascot{height:172px;width:160px;align-self:center;margin:0 0 -5px;z-index:1;filter:drop-shadow(0 8px 5px #17445c35)}
+.rsvp-v2-toyroom .rsvp-v2-hero-copy{padding:0}
+.rsvp-v2-toyroom .rsvp-v2-sheriff{position:absolute;left:8%;bottom:19px;display:grid;place-items:center;width:62px;height:62px;color:#aa6910;font:800 34px/1 Georgia,serif;background:linear-gradient(145deg,#fff19b,#edb62e 50%,#b57a10);clip-path:polygon(50% 0%,65% 28%,99% 25%,80% 50%,99% 75%,65% 72%,50% 100%,35% 72%,1% 75%,20% 50%,1% 25%,35% 28%);filter:drop-shadow(0 3px 2px #71410055);transform:rotate(-12deg);animation:rsvp-v2-badge-bob 4s ease-in-out infinite}
+@keyframes rsvp-v2-badge-bob{50%{transform:rotate(-4deg) translateY(-5px)}}
+.rsvp-v2-toyroom .rsvp-v2-toys{position:fixed;inset:auto 0 0;height:56px;background:repeating-linear-gradient(90deg,#bb874e00 0 70px,#8e592b38 70px 72px),linear-gradient(#d8aa74,#ae7844);box-shadow:0 -5px 0 #c08a57,0 -9px 0 #f0c28c;z-index:1;pointer-events:none}
+.rsvp-v2-toyroom .rsvp-v2-cube{position:absolute;bottom:20px;left:9px;width:47px;height:47px;display:grid;place-items:center;border:5px solid #c63c33;border-radius:8px;background:linear-gradient(145deg,#fff8e7,#dfd0a9);box-shadow:inset 0 0 0 2px #a45e4433,4px 5px 0 #842b24;font:900 24px Georgia,serif;color:#bd3931;transform:rotate(-12deg)}
+.rsvp-v2-toyroom .rsvp-v2-cube:nth-child(2){left:50px;bottom:5px;transform:rotate(9deg);border-color:#2d8a55;color:#2d8a55;box-shadow:inset 0 0 0 2px #265a3933,4px 5px 0 #1e5b38}
+.rsvp-v2-toyroom .rsvp-v2-cube:nth-child(3){left:auto;right:12px;bottom:12px;transform:rotate(-9deg);border-color:#2868b0;color:#2868b0;box-shadow:inset 0 0 0 2px #264c7733,4px 5px 0 #18477a}
+.rsvp-v2-toyroom #publicFlow{background:linear-gradient(110deg,#fffdf0,#fff4d8);border:7px solid #dbad65;border-radius:22px;box-shadow:0 6px 0 #97602c,0 12px 24px #20456c38,inset 0 0 0 2px #ac74384a;outline:1px solid #fce7af;outline-offset:-5px;padding:18px 16px 12px}
+.rsvp-v2-toyroom .rsvp-v2-step-title{font:900 clamp(23px,6.7vw,29px)/1.15 "Trebuchet MS",system-ui,sans-serif;color:#203e6b;letter-spacing:-.04em;text-shadow:0 2px 0 #fff}
+.rsvp-v2-toyroom .rsvp-v2-progress{font-size:19px;gap:9px;margin-bottom:8px}
+.rsvp-v2-toyroom .rsvp-v2-progress span{color:#c49b56;opacity:.35}
+.rsvp-v2-toyroom .rsvp-v2-progress .on{color:#e4a72a;opacity:1;text-shadow:0 1px 0 #a26912,0 2px 2px #b2753a44}
+.rsvp-v2-toyroom #publicFlow :is(.btn:not(.secondary,.danger,.ghost),.choice button[data-r="yes"],.choice button.active:not([data-r="no"],[data-c="no"])){background:repeating-linear-gradient(45deg,#fff1 0 1px,transparent 1px 3px),repeating-linear-gradient(-45deg,#0001 0 1px,transparent 1px 3px),linear-gradient(#3d79b6,#22588f);border:1px solid #174775;border-radius:13px;box-shadow:0 6px 0 #17416d,0 9px 11px #0002;color:white;font-weight:850;min-height:54px}
+.rsvp-v2-toyroom #publicFlow .choice button[data-r="yes"]{background:linear-gradient(145deg,#e85a4a,#c3342d);border-color:#a22d28;box-shadow:0 7px 0 #8c2724,0 10px 12px #0002;padding-left:36px}
+.rsvp-v2-toyroom #publicFlow .choice button[data-r="yes"]::before{content:"★";position:absolute;left:11px;top:50%;transform:translateY(-50%);font-size:22px;color:#ffe288;text-shadow:0 2px 0 #975314}
+.rsvp-v2-toyroom #publicFlow .choice button[data-r="no"]{background:linear-gradient(#fff7df,#f6e5bc);border:1px solid #d2b377;color:#785229;box-shadow:0 4px 0 #c5a068}
+.rsvp-v2-toyroom #publicFlow :is(.btn,.choice button):active:not(:disabled){transform:translateY(5px) scale(.985);box-shadow:inset 0 2px 5px #0003}
+.rsvp-v2-toyroom #publicFlow :is(input:not([type="hidden"]),textarea){background:#fffdf8;border:2px solid #d7b77d;border-radius:11px;box-shadow:inset 0 2px 4px #9c7b4420}
+.rsvp-v2-toyroom .success .bubble{background:linear-gradient(145deg,#fff5aa,#e9ac2b);border:3px solid #b47c14;color:#75490b;box-shadow:0 5px 0 #a96b12;animation:rsvp-v2-badge-in .65s cubic-bezier(.2,1.6,.4,1)}
+@keyframes rsvp-v2-badge-in{from{transform:scale(.25) rotate(-18deg)}to{transform:scale(1) rotate(0)}}
+.rsvp-v2-toyroom.rsvp-v2-confirmed .rsvp-v2-sheriff{animation:rsvp-v2-badge-in .65s cubic-bezier(.2,1.6,.4,1)}
+.rsvp-v2-toyroom .success-event-summary{display:none}
+.rsvp-v2-toyroom[data-rsvp-step="1"] .rsvp-v2-hero.has-mascot,.rsvp-v2-toyroom[data-rsvp-step="2"] .rsvp-v2-hero.has-mascot,.rsvp-v2-toyroom[data-rsvp-step="3"] .rsvp-v2-hero.has-mascot{min-height:124px}
+.rsvp-v2-toyroom:is([data-rsvp-step="1"],[data-rsvp-step="2"],[data-rsvp-step="3"]) .rsvp-v2-hero .rsvp-v2-mascot{height:118px;width:112px}
+.rsvp-v2-toyroom:is([data-rsvp-step="1"],[data-rsvp-step="2"],[data-rsvp-step="3"]) .rsvp-v2-sheriff{width:43px;height:43px;font-size:24px}
+@media(max-height:670px){.rsvp-v2-toyroom.public-page{align-items:start;padding-bottom:56px}.rsvp-v2-toyroom .rsvp-v2-hero.has-mascot{min-height:125px}.rsvp-v2-toyroom .rsvp-v2-hero .rsvp-v2-mascot{height:125px;width:116px}}
+@media(prefers-reduced-motion:reduce){.rsvp-v2-toyroom .rsvp-v2-sheriff,.rsvp-v2-toyroom .success .bubble{animation:none!important}}
