@@ -1,0 +1,6 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {normalizeExperience} from "../public/rsvp-experience.js";
+test("legado e versão desconhecida permanecem desativados",()=>{assert.equal(normalizeExperience({}).enabled,false);assert.equal(normalizeExperience({version:3,enabled:true}).enabled,false)});
+test("tema e mídia passam por normalização",()=>{const x=normalizeExperience({version:2,enabled:true,button:{material:"denim",depth:99,edge_color:"red"},mascot:{enabled:true,source:"https://midia.libriconvites.com.br/mascot.webp",poster:"javascript:alert(1)"},ambient:[{count:999}],sound:{enabled:true,volume:1}});assert.equal(x.enabled,true);assert.equal(x.button.material,"denim");assert.equal(x.button.depth,7);assert.equal(x.button.edge_color,"#624b47");assert.equal(x.mascot.poster,"");assert.equal(x.mascot.source,"https://midia.libriconvites.com.br/mascot.webp");assert.equal(x.ambient[0].count,8);assert.equal(x.sound.volume,.3)});
+test("campos inesperados e tipos maliciosos não são aceitos",()=>{const x=normalizeExperience({version:2,enabled:true,button:{material:"url(x)",depth:"5"},mascot:{source:"https://evil.example/a"},ambient:[null,1,{},{}]});assert.equal(x.button.material,"plain");assert.equal(x.button.depth,5);assert.equal(x.mascot.source,"");assert.equal(x.ambient.length,3)});
