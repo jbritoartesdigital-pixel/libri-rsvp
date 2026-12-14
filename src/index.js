@@ -2170,6 +2170,10 @@ async function removeMediaFromEvent(env, event, media) {
     appearance.logo_url = "";
     changedAppearance = true;
   }
+  if(appearance.experience?.mascot){
+    for(const field of ["source","poster"]){if(appearance.experience.mascot[field]===media.public_url){appearance.experience.mascot[field]="";changedAppearance=true}}
+    if(!appearance.experience.mascot.source&&!appearance.experience.mascot.poster)appearance.experience.mascot.enabled=false;
+  }
 
 
   await env.DB.prepare(`
