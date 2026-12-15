@@ -1,4 +1,4 @@
-import {mountExperience} from './rsvp-experience.js?v=20261214-integracao';
+import {mountExperience} from './rsvp-experience.js?v=20261215-seated';
 import {applyRsvpTheme} from './rsvp-theme.js';
 import {guestPlanning} from './guest-planning.js?v=20261209-7';
 import {openGuestImport} from './import-wizard.js?v=20261019-confirmed-homonyms-v1';
