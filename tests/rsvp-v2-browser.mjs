@@ -43,7 +43,7 @@ try{
  const animated=await page.request.get(base+'/pilot/miguel/woody-animated.webp');assert.ok((await animated.body()).includes(Buffer.from('ANIM')));
  await page.locator('.rsvp-v2-monogram img').evaluate(im=>im.decode());
  assert.equal(await page.locator('.rsvp-v2-monogram img').evaluate(im=>im.naturalWidth),461);
- assert.match(await panel(page).locator('[data-wizard=next]').evaluate(b=>getComputedStyle(b).backgroundImage),/button-denim-wide/);
+ assert.match(await panel(page).locator('[data-wizard=next]').evaluate(b=>getComputedStyle(b).borderImageSource),/button-denim\.webp/);
  for(const name of ['button-denim','button-red','button-wood','button-leather']){const img=await page.evaluate(async name=>{const i=new Image();i.src='/toy-assets/ui/'+name+'-wide.webp';await i.decode();return [i.naturalWidth,i.naturalHeight]},name);assert.ok(img[0]>=430&&img[0]/img[1]>3.4);}
  assert.equal(await page.locator('.rsvp-v2-sound').count(),0);
  for(const name of ["block-a","block-b","block-c","cactus","cloud-01","cloud-02","cowboy-hat","horseshoe","rocket","sheriff-star","sparkle","star-ball"]){
@@ -52,17 +52,17 @@ try{
  assert.ok(dims[0]>=220&&dims[1]>=170,'Original-resolution asset '+name+': '+dims.join('x'));
  }
  assert.equal(await page.locator('.rsvp-v2-hat').count(),0);
- const mascot=await page.locator('.rsvp-v2-mascot-animated').boundingBox();assert.ok(mascot&&mascot.width>=160&&mascot.height>=250);
- const formBox=await page.locator('#publicFlow').boundingBox();assert.ok(formBox&&formBox.width>=330);
+ const mascot=await page.locator('.rsvp-v2-mascot-animated').boundingBox();assert.ok(mascot&&mascot.width>=100&&mascot.height>=160&&mascot.x+mascot.width<=391);
+ const formBox=await page.locator('#publicFlow').boundingBox();assert.ok(formBox&&formBox.width>=245&&formBox.height>=300);assert.ok(Math.abs(mascot.x-(formBox.x+formBox.width))<=25);
  await page.screenshot({path:artifact+'/01-entrada.png',animations:'disabled'});
  assert.equal(await panel(page).locator('#fp').isVisible(),true);await next(page);
  assert.match(await page.locator('.rsvp-v2-step-error').textContent(),/nome/i);
  await panel(page).locator('#fp').fill('Convidado fictício');await next(page);
- await panel(page).locator('[data-wizard=back]').click();assert.equal(await panel(page).locator('#fp').inputValue(),'Convidado fictício');await next(page);
- assert.match(await panel(page).locator('[data-r=yes]').evaluate(b=>getComputedStyle(b).backgroundImage),/button-red-wide/);
- assert.match(await panel(page).locator('[data-r=no]').evaluate(b=>getComputedStyle(b).backgroundImage),/button-wood-wide/);
+ const stepTwoBox=await page.locator('#publicFlow').boundingBox();assert.ok(Math.abs(stepTwoBox.y-formBox.y)<2);await panel(page).locator('[data-wizard=back]').click();assert.equal(await panel(page).locator('#fp').inputValue(),'Convidado fictício');await next(page);
+ assert.match(await panel(page).locator('[data-r=yes]').evaluate(b=>getComputedStyle(b).borderImageSource),/button-red\.webp/);
+ assert.match(await panel(page).locator('[data-r=no]').evaluate(b=>getComputedStyle(b).borderImageSource),/button-wood\.webp/);
  await panel(page).locator('[data-r=yes]').click();
- assert.match(await panel(page).locator('[data-c=yes]').evaluate(b=>getComputedStyle(b).backgroundImage),/button-leather-wide/);
+ assert.match(await panel(page).locator('[data-c=yes]').evaluate(b=>getComputedStyle(b).borderImageSource),/button-leather\.webp/);
  await panel(page).locator('[data-c=yes]').click();await panel(page).locator('#fc').click();
  await panel(page).locator('.fname').fill('Criança fictícia');await panel(page).locator('.fchildage').fill('18');await next(page);
  assert.match(await page.locator('.rsvp-v2-step-error').textContent(),/idade/i);
@@ -71,7 +71,7 @@ try{
  failNext=true;await submit(page);await page.waitForFunction(()=>document.querySelector('#frf')?.dataset.sending!=='1');
  assert.equal(payloads.length,1);await submit(page);await page.locator('#publicFlow .success').waitFor();
  assert.equal(payloads.length,2);assert.equal(payloads[0].creation_request_id,payloads[1].creation_request_id);assert.equal(payloads[1].members.length,2);assert.equal(String(payloads[1].members[1].child_age),'5');
- assert.match(await page.locator('#successCalendar').evaluate(b=>getComputedStyle(b).backgroundImage),/button-wood-wide/);
+ assert.match(await page.locator('#successCalendar').evaluate(b=>getComputedStyle(b).borderImageSource),/button-wood\.webp/);
  await page.screenshot({path:artifact+'/03-confirmado.png',animations:'disabled'});
  await page.goto(base+'/frame');const frame=page.frameLocator('iframe');await frame.locator('.rsvp-v2-wizard').waitFor();
  await panel(frame).locator('#fp').fill('Recusa fictícia');await next(frame);await panel(frame).locator('[data-r=no]').click();assert.equal(await panel(frame).locator('#freeSection').count(),0);await submit(frame);await frame.locator('#publicFlow .success').waitFor();assert.equal(payloads[2].response_status,'no');assert.deepEqual(payloads[2].members,[]);

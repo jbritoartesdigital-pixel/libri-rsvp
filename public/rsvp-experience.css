@@ -264,3 +264,43 @@
 }
 @media(max-height:670px){.rsvp-v2-toyroom.public-page{align-items:start;padding-top:12px}}
 @media(prefers-reduced-motion:reduce){.rsvp-v2-toyroom #publicFlow :is(.btn.block.large,.choice button,#successCalendar){transition:none}}
+
+/* Visual revision 10 — fixed stage, genuine side-peeking and seamless source artwork. */
+.rsvp-v2-toyroom.public-page{align-items:start;justify-items:center;padding:clamp(16px,6svh,48px) 12px 100px}
+.rsvp-v2-toyroom .public-card.rsvp-v2-has-logo.rsvp-v2-has-mascot{
+ --side-lane:clamp(78px,23vw,110px);--character-width:calc(var(--side-lane) + 22px);--brand-height:112px;
+ width:min(calc(100% - var(--side-lane)),370px)!important;
+ margin:0 var(--side-lane) 0 0;isolation:isolate
+}
+.rsvp-v2-toyroom .public-card.rsvp-v2-has-logo .rsvp-v2-monogram{width:calc(100% + var(--side-lane,0px));height:var(--brand-height,112px);padding:0 0 18px;justify-content:center;align-items:center;transform:none}
+.rsvp-v2-toyroom .public-card.rsvp-v2-has-logo .rsvp-v2-monogram .public-event-logo{width:clamp(156px,48vw,205px);height:94px;object-position:center;object-fit:contain}
+.rsvp-v2-toyroom .public-card.rsvp-v2-has-logo.rsvp-v2-has-mascot .rsvp-v2-hero.has-mascot{top:calc(var(--brand-height) + 8px);right:calc(-1 * var(--side-lane));width:var(--character-width);height:auto;aspect-ratio:366/600;z-index:3}
+.rsvp-v2-toyroom .public-card.rsvp-v2-has-logo.rsvp-v2-has-mascot .rsvp-v2-hero .rsvp-v2-mascot-animated{width:100%!important;height:100%!important;aspect-ratio:366/600;margin:0;filter:drop-shadow(0 3px 3px #17445c25)}
+.rsvp-v2-toyroom .rsvp-v2-hero .rsvp-v2-mascot-animated img{object-position:center;object-fit:contain;animation:none!important}
+.rsvp-v2-toyroom #publicFlow{box-sizing:border-box;min-height:304px;border:1px solid #fffdf5;background:#fffdf5;border-radius:20px;outline:none;box-shadow:0 8px 26px #20456c23;padding:19px 18px 12px;z-index:2}
+.rsvp-v2-toyroom .rsvp-v2-step-title{font-size:clamp(20px,5.6vw,25px);line-height:1.17;margin:8px 0 16px}
+.rsvp-v2-toyroom .rsvp-v2-progress{gap:6px;margin:0 0 7px}
+.rsvp-v2-toyroom .rsvp-v2-progress span{width:19px;height:19px}
+.rsvp-v2-toyroom #publicFlow .field{margin-bottom:13px}
+.rsvp-v2-toyroom #publicFlow :is(input:not([type="hidden"]),textarea){border:1px solid #d8c9a5;box-shadow:none;background:white;border-radius:10px;font-size:14px;padding:11px}
+.rsvp-v2-toyroom #publicFlow .rsvp-v2-panel .choice{gap:9px;margin:12px 0}
+.rsvp-v2-toyroom #publicFlow :is(.btn.block.large,.choice button,#successCalendar){
+ --rsvp-original:url('/toy-assets/ui/button-denim.webp');
+ background:none!important;border:13px solid transparent!important;border-image:var(--rsvp-original) 65 fill / 13px / 0 stretch!important;
+ width:100%;max-width:248px;min-height:56px;height:auto;aspect-ratio:auto;box-sizing:border-box;padding:1px 5px 3px;margin:0 auto 6px;
+ font:750 15px/1.18 system-ui,sans-serif;text-shadow:0 1px 2px #0008;color:white!important;filter:drop-shadow(0 2px 2px #65492825)
+}
+.rsvp-v2-toyroom #publicFlow .rsvp-v2-panel .choice button[data-r="yes"],.rsvp-v2-toyroom #publicFlow .rsvp-v2-panel button:not([type]){--rsvp-original:url('/toy-assets/ui/button-red.webp')}
+.rsvp-v2-toyroom #publicFlow .rsvp-v2-panel .choice button:is([data-r="no"],[data-c="no"]),.rsvp-v2-toyroom #publicFlow #successCalendar{--rsvp-original:url('/toy-assets/ui/button-wood.webp');color:#40260d!important;text-shadow:0 1px 0 #fff4cf}
+.rsvp-v2-toyroom #publicFlow .rsvp-v2-panel .choice button[data-c="yes"]{--rsvp-original:url('/toy-assets/ui/button-leather.webp')}
+.rsvp-v2-toyroom #publicFlow .rsvp-v2-back{min-height:40px;margin:0 auto;padding:5px 12px}
+.rsvp-v2-toyroom #publicFlow .success .bubble{width:88px;height:88px}
+.rsvp-v2-toyroom #publicFlow .success h2{font-size:24px}
+.rsvp-v2-toyroom .rsvp-v2-float:nth-of-type(even){display:none}
+@media(max-width:360px){
+ .rsvp-v2-toyroom .public-card.rsvp-v2-has-logo.rsvp-v2-has-mascot{--side-lane:73px;--brand-height:100px}
+ .rsvp-v2-toyroom .public-card.rsvp-v2-has-logo .rsvp-v2-monogram .public-event-logo{height:82px}
+ .rsvp-v2-toyroom #publicFlow{padding:16px 13px 10px;min-height:292px}
+ .rsvp-v2-toyroom #publicFlow :is(.btn.block.large,.choice button,#successCalendar){font-size:14px}
+}
+@media(prefers-reduced-motion:reduce){.rsvp-v2-toyroom .rsvp-v2-mascot-animated{animation:none!important}}
