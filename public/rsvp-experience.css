@@ -290,9 +290,9 @@
  width:100%;max-width:248px;min-height:56px;height:auto;aspect-ratio:auto;box-sizing:border-box;padding:1px 5px 3px;margin:0 auto 6px;
  font:750 15px/1.18 system-ui,sans-serif;text-shadow:0 1px 2px #0008;color:white!important;filter:drop-shadow(0 2px 2px #65492825)
 }
-.rsvp-v2-toyroom #publicFlow .rsvp-v2-panel .choice button[data-r="yes"],.rsvp-v2-toyroom #publicFlow .rsvp-v2-panel button:not([type]){--rsvp-original:url('/toy-assets/ui/button-red.webp')}
-.rsvp-v2-toyroom #publicFlow .rsvp-v2-panel .choice button:is([data-r="no"],[data-c="no"]),.rsvp-v2-toyroom #publicFlow #successCalendar{--rsvp-original:url('/toy-assets/ui/button-wood.webp');color:#40260d!important;text-shadow:0 1px 0 #fff4cf}
-.rsvp-v2-toyroom #publicFlow .rsvp-v2-panel .choice button[data-c="yes"]{--rsvp-original:url('/toy-assets/ui/button-leather.webp')}
+.rsvp-v2-toyroom #publicFlow .rsvp-v2-panel .choice button[data-r="yes"],.rsvp-v2-toyroom #publicFlow .rsvp-v2-panel button:not([type]){--rsvp-original:url('/toy-assets/ui/button-red.webp')!important}
+.rsvp-v2-toyroom #publicFlow .rsvp-v2-panel .choice button:is([data-r="no"],[data-c="no"]),.rsvp-v2-toyroom #publicFlow #successCalendar{--rsvp-original:url('/toy-assets/ui/button-wood.webp')!important;color:#40260d!important;text-shadow:0 1px 0 #fff4cf}
+.rsvp-v2-toyroom #publicFlow .rsvp-v2-panel .choice button[data-c="yes"]{--rsvp-original:url('/toy-assets/ui/button-leather.webp')!important}
 .rsvp-v2-toyroom #publicFlow .rsvp-v2-back{min-height:40px;margin:0 auto;padding:5px 12px}
 .rsvp-v2-toyroom #publicFlow .success .bubble{width:88px;height:88px}
 .rsvp-v2-toyroom #publicFlow .success h2{font-size:24px}
