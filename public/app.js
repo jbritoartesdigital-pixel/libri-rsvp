@@ -1,4 +1,4 @@
-import {mountExperience} from './rsvp-experience.js?v=20261214-r6';
+import {mountExperience} from './rsvp-experience.js?v=20261214-r7';
 import {guestPlanning} from './guest-planning.js?v=20261209-7';
 import {openGuestImport} from './import-wizard.js?v=20261019-confirmed-homonyms-v1';
 import {parseFamilyLimit,effectiveFamilyLimit,flexibleRemainingSlots,pendingRegisteredMembers} from './family-limits.js?v=20261019-strict-review-v1';

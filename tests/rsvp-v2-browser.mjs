@@ -35,7 +35,12 @@ try{
  const next=scope=>panel(scope).locator('[data-wizard=next]').click();
  const submit=scope=>panel(scope).locator('button:not([type])').click();
  async function open(){await page.goto(base+'/e/teste');await page.locator('.rsvp-v2-wizard').waitFor()}
+ event.appearance_settings.logo_url='/pilot/miguel/monogram.webp';
  await open();
+ await page.locator('.rsvp-v2-monogram img').evaluate(im=>im.decode());
+ assert.equal(await page.locator('.rsvp-v2-monogram img').evaluate(im=>im.naturalWidth),461);
+ assert.match(await panel(page).locator('[data-wizard=next]').evaluate(b=>getComputedStyle(b).backgroundImage),/button-denim-wide/);
+ for(const name of ['button-denim','button-red','button-wood','button-leather']){const img=await page.evaluate(async name=>{const i=new Image();i.src='/toy-assets/ui/'+name+'-wide.webp';await i.decode();return [i.naturalWidth,i.naturalHeight]},name);assert.ok(img[0]>=430&&img[0]/img[1]>3.4);}
  assert.equal(await page.locator('.rsvp-v2-sound').count(),0);
  for(const name of ["block-a","block-b","block-c","cactus","cloud-01","cloud-02","cowboy-hat","horseshoe","rocket","sheriff-star","sparkle","star-ball"]){
  const response=await page.request.get(base+'/toy-assets/'+name+'.webp');assert.equal(response.status(),200);assert.equal((await response.body()).subarray(8,12).toString(),'WEBP');

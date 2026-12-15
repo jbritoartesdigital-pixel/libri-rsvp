@@ -192,3 +192,25 @@
 @media(max-width:360px){.rsvp-v2-toyroom .rsvp-v2-hat{width:88px;top:-44px}.rsvp-v2-toyroom .rsvp-v2-prop-rocket{width:38px;right:6px}.rsvp-v2-toyroom .rsvp-v2-prop-star-ball{width:59px}}
 @media(prefers-reduced-motion:reduce){.rsvp-v2-toyroom :is(.rsvp-v2-prop,.rsvp-v2-hat){animation:none!important}}
 .rsvp-v2-paused :is(.rsvp-v2-prop,.rsvp-v2-hat){animation-play-state:paused!important}
+
+/* Visual revision 7 — reusable original-texture buttons + event-specific monogram. */
+.rsvp-v2-toyroom .rsvp-v2-monogram{height:112px;display:flex;align-items:start;justify-content:center;padding:0 4px 12px;transform:translateX(18px);pointer-events:none}
+.rsvp-v2-toyroom .rsvp-v2-monogram .public-event-logo{width:192px;height:100px;max-height:none;object-fit:contain;margin:0}
+.rsvp-v2-toyroom .public-card.rsvp-v2-has-logo{margin-top:15px}
+.rsvp-v2-toyroom .public-card.rsvp-v2-has-logo.rsvp-v2-has-mascot .rsvp-v2-hero.has-mascot{top:36px}
+.rsvp-v2-toyroom .public-card.rsvp-v2-has-logo .rsvp-v2-hat{top:59px}
+.rsvp-v2-toyroom #publicFlow :is(.btn.block.large,.choice button){--rsvp-button:url('/toy-assets/ui/button-denim-wide.webp');background:var(--rsvp-button) center/100% 100% no-repeat!important;background-color:transparent!important;border:0!important;box-shadow:none!important;aspect-ratio:3.55;width:100%;height:auto;min-height:50px;padding:12px 17px 15px;line-height:1.2;color:#fff;text-shadow:0 1px 2px #000a;transition:transform .12s,filter .12s;filter:drop-shadow(0 3px 2px #65492830);border-radius:0;margin-bottom:6px}
+.rsvp-v2-toyroom #publicFlow .choice button[data-r="yes"]{--rsvp-button:url('/toy-assets/ui/button-red-wide.webp');padding:12px 17px 15px;color:#fff}
+.rsvp-v2-toyroom #publicFlow .choice button:is([data-r="no"],[data-c="no"]){--rsvp-button:url('/toy-assets/ui/button-wood-wide.webp');color:#48270c;text-shadow:0 1px 0 #ffecb455}
+.rsvp-v2-toyroom #publicFlow .choice button[data-c="yes"]{--rsvp-button:url('/toy-assets/ui/button-leather-wide.webp')}
+.rsvp-v2-toyroom #publicFlow :is(.btn.block.large,.choice button)::after,.rsvp-v2-toyroom #publicFlow .choice button[data-r="yes"]::before{display:none}
+.rsvp-v2-toyroom #publicFlow :is(.btn.block.large,.choice button):active:not(:disabled){transform:translateY(3px) scale(.975);filter:brightness(.94);box-shadow:none!important}
+.rsvp-v2-toyroom #publicFlow :is(.btn.block.large,.choice button):focus-visible{outline:3px solid #294e8a;outline-offset:2px}
+.rsvp-v2-toyroom .rsvp-v2-progress span{width:24px;height:24px;background:url('/toy-assets/ui/sheriff-badge.webp') center/contain no-repeat;font-size:0;opacity:.30;filter:grayscale(1)}
+.rsvp-v2-toyroom .rsvp-v2-progress .current{opacity:.65;filter:grayscale(.4)}
+.rsvp-v2-toyroom .rsvp-v2-progress .on{opacity:1;filter:none}
+.rsvp-v2-toyroom .rsvp-v2-progress .rsvp-v2-earned{animation:rsvp-v2-earned .48s cubic-bezier(.2,1.6,.45,1)}
+@keyframes rsvp-v2-earned{0%{transform:scale(.75);filter:brightness(1.45)}65%{transform:scale(1.35);filter:brightness(1.2)}100%{transform:scale(1)}}
+.rsvp-v2-toyroom.rsvp-v2-confirmed #publicFlow .success .bubble{width:112px;height:112px;background:transparent url('/toy-assets/ui/sheriff-badge.webp') center/contain no-repeat;box-shadow:none;border:0;color:transparent;font-size:0;filter:drop-shadow(0 5px 5px #9a63144a);animation:rsvp-v2-badge-in .65s cubic-bezier(.2,1.6,.4,1)}
+@media(max-width:360px){.rsvp-v2-toyroom .rsvp-v2-monogram{height:96px}.rsvp-v2-toyroom .rsvp-v2-monogram .public-event-logo{width:169px;height:86px}.rsvp-v2-toyroom .public-card.rsvp-v2-has-logo.rsvp-v2-has-mascot .rsvp-v2-hero.has-mascot{top:31px}.rsvp-v2-toyroom .public-card.rsvp-v2-has-logo .rsvp-v2-hat{top:52px}}
+@media(prefers-reduced-motion:reduce){.rsvp-v2-toyroom .rsvp-v2-progress .rsvp-v2-earned,.rsvp-v2-toyroom.rsvp-v2-confirmed #publicFlow .success .bubble{animation:none}}
