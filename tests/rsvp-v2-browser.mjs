@@ -29,14 +29,14 @@ let browser;
 try{
  browser=await chromium.launch({channel:'chrome',headless:true});
  const ctx=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,locale:'pt-BR',reducedMotion:'reduce'});
- await ctx.route('**/*',r=>r.request().url().startsWith(base+'/')?r.continue():r.abort());
+ await ctx.route('**/*',r=>{const u=r.request().url();if(u.startsWith(base+'/'))return r.continue();const m=u.match(/^https:\/\/midia\.libriconvites\.com\.br\/pilot\/miguel\/(woody-(?:animated|poster)\.webp)$/);if(m)return r.fulfill({status:200,contentType:'image/webp',body:readFileSync('public/pilot/miguel/'+m[1])});return r.abort()});
  const page=await ctx.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
  const panel=scope=>scope.locator('.rsvp-v2-panel:visible');
  const next=scope=>panel(scope).locator('[data-wizard=next]').click();
  const submit=scope=>panel(scope).locator('button:not([type])').click();
  async function open(){await page.goto(base+'/e/teste');await page.locator('.rsvp-v2-wizard').waitFor()}
  event.appearance_settings.logo_url='/pilot/miguel/monogram.webp';
- event.appearance_settings.experience.mascot={enabled:true,source:'/pilot/miguel/woody-animated.webp',poster:'/pilot/miguel/woody-poster.webp',size:112,reaction:'bounce'};
+ event.appearance_settings.experience.mascot={enabled:true,source:'https://midia.libriconvites.com.br/pilot/miguel/woody-animated.webp',poster:'https://midia.libriconvites.com.br/pilot/miguel/woody-poster.webp',size:112,reaction:'bounce'};
  await open();
  for(const file of ['woody-animated','woody-poster']){
  const dims=await page.evaluate(async file=>{const i=new Image();i.src='/pilot/miguel/'+file+'.webp';await i.decode();return [i.naturalWidth,i.naturalHeight]},file);assert.deepEqual(dims,[366,600]);}

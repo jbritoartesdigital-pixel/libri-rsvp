@@ -1,4 +1,4 @@
-name: Piloto visual RSVP V2 - revisão 9
+name: Piloto visual RSVP V2 - revisão 9 - validação local do mascote
 on:
   push:
     branches: ['preview/rsvp-v2-piloto']
