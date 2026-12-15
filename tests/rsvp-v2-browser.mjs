@@ -36,6 +36,10 @@ try{
  const submit=scope=>panel(scope).locator('button:not([type])').click();
  async function open(){await page.goto(base+'/e/teste');await page.locator('.rsvp-v2-wizard').waitFor()}
  await open();
+ assert.equal(await page.locator('.rsvp-v2-sound').count(),0);
+ for(const name of ['cloud-01','cloud-02','sheriff-star','block-a','block-b','block-c','sparkle']){
+ const response=await page.request.get(base+'/toy-assets/'+name+'.webp');assert.equal(response.status(),200);assert.equal((await response.body()).subarray(8,12).toString(),'WEBP');
+ }
  await page.screenshot({path:artifact+'/01-entrada.png',animations:'disabled'});
  assert.equal(await panel(page).locator('#fp').isVisible(),true);await next(page);
  assert.match(await page.locator('.rsvp-v2-step-error').textContent(),/nome/i);

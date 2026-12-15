@@ -1,4 +1,4 @@
-name: Piloto visual RSVP V2 - revisão 4
+name: Piloto visual RSVP V2 - revisão 5
 on:
   push:
     branches: ['preview/rsvp-v2-piloto']
@@ -38,21 +38,23 @@ jobs:
             for i in 1 2 3 4 5 6; do
               status=$(curl -sS --max-time 10 -o /tmp/preview-body -w '%{http_code}' "$URL$route" || true)
               echo "$route HTTP $status (tentativa $i)"
-              if [ "$status" = 200 ] && grep -q "$marker" /tmp/preview-body; then return 0; fi
+              if [ "$status" = 200 ] && grep -aq "$marker" /tmp/preview-body; then return 0; fi
               sleep 3
             done
             return 1
           }
           check / 'LABORATÓRIO DE CONVITES'
-          check /rsvp-experience.css 'Visual revision 3'
+          check /rsvp-experience.css 'Visual revision 5'
           check /rsvp-experience.js 'panels\[0\].append(nameField)'
+          check /toy-assets/sheriff-star.webp 'WEBP'
+          check /toy-assets/cloud-01.webp 'WEBP'
           check /api/public/events/piloto-infantil 'preview-only'
           check '/e/piloto-infantil?embed=1' 'id="app"'
           echo "PILOTO_URL=$URL/"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: piloto-visual-r4
+          name: piloto-visual-r5
           path: .artifacts/rsvp-v2/
           include-hidden-files: true
           if-no-files-found: ignore

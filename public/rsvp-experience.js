@@ -24,7 +24,7 @@ export function mountExperience(root,event){
  const hero=el("header","rsvp-v2-hero"),copy=el("div","rsvp-v2-hero-copy");
  const logo=card.querySelector(".public-event-logo");if(logo)hero.append(logo);
  for(const node of [...card.children]){if(node.matches(".eyebrow,h1,.date,p,.chip"))copy.append(node)}hero.append(copy);card.insertBefore(hero,root);
- const toy=x.button.material==="denim";if(toy){page.classList.add("rsvp-v2-toyroom");const decor=el("div","rsvp-v2-toys");decor.setAttribute("aria-hidden","true");for(const letter of ["A","B","C"]){const cube=el("span","rsvp-v2-cube");cube.textContent=letter;decor.append(cube)}page.append(decor);const badge=el("span","rsvp-v2-sheriff");badge.setAttribute("aria-hidden","true");badge.textContent="★";hero.append(badge)}
+ const toy=x.button.material==="denim";if(toy){page.classList.add("rsvp-v2-toyroom");const decor=el("div","rsvp-v2-toys");decor.setAttribute("aria-hidden","true");for(const letter of ["A","B","C"]){const cube=el("span","rsvp-v2-cube");cube.textContent=letter;decor.append(cube)}page.append(decor);const badge=el("span","rsvp-v2-sheriff");badge.setAttribute("aria-hidden","true");badge.textContent="★";card.insertBefore(badge,root)}
  const sky=el("div","rsvp-v2-sky");sky.setAttribute("aria-hidden","true");page.prepend(sky);
  let count=0;for(const a of x.ambient)for(let i=0;i<a.count&&count<18;i++,count++){
  const p=el("span",a.type==="cloud"?"rsvp-v2-cloud":"rsvp-v2-float");
@@ -34,7 +34,7 @@ export function mountExperience(root,event){
  let mascot=null,timer;
  if(x.mascot.enabled&&(x.mascot.source||x.mascot.poster)){
  mascot=el("div","rsvp-v2-mascot");mascot.setAttribute("aria-hidden","true");mascot.style.setProperty("--v2-mascot-size",x.mascot.size+"px");const img=el("img","rsvp-v2-idle");img.alt="";const reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;img.src=reduce?(x.mascot.poster||""):(x.mascot.source||x.mascot.poster);if(reduce&&!x.mascot.poster)mascot.hidden=true;
- img.onerror=()=>{if(x.mascot.poster&&img.src!==x.mascot.poster)img.src=x.mascot.poster;else mascot.hidden=true};mascot.append(img);hero.append(mascot);hero.classList.add("has-mascot");
+ img.onerror=()=>{if(x.mascot.poster&&img.src!==x.mascot.poster)img.src=x.mascot.poster;else mascot.hidden=true};mascot.append(img);hero.append(mascot);hero.classList.add("has-mascot");card.classList.add("rsvp-v2-has-mascot");
  }
  const en=event.appearance_settings?.interface_language==="en";
  let enabled=x.sound.enabled,ctx;
@@ -62,7 +62,7 @@ export function mountExperience(root,event){
    const player=ctx.createBufferSource(),gain=ctx.createGain();player.buffer=buffer;gain.gain.value=Math.min(.12,x.sound.volume*.65);player.connect(gain);gain.connect(ctx.destination);player.start();
   }catch{}
  };
- if(x.sound.enabled){const sound=el("button","rsvp-v2-sound");sound.type="button";const update=()=>{sound.textContent=enabled?"♪":"×";sound.setAttribute("aria-pressed",String(enabled));sound.setAttribute("aria-label",enabled?(en?"Mute effects":"Silenciar efeitos"):(en?"Enable effects":"Ativar efeitos"))};update();sound.onclick=()=>{enabled=!enabled;try{sessionStorage.setItem("libri-rsvp-v2-sound",enabled?"on":"off")}catch{}update();if(enabled)tone()};hero.prepend(sound)}
+ // R5: sound effects on tap only; the invitation owns the music controls.
  const react=(kind)=>{if(matchMedia("(prefers-reduced-motion: reduce)").matches)return;
  if(mascot){clearTimeout(timer);mascot.classList.remove("rsvp-v2-bounce","rsvp-v2-sway","rsvp-v2-celebrate");void mascot.offsetWidth;mascot.classList.add(kind==="success"?"rsvp-v2-celebrate":kind==="neutral"||x.mascot.reaction==="sway"?"rsvp-v2-sway":"rsvp-v2-bounce");timer=setTimeout(()=>mascot.classList.remove("rsvp-v2-bounce","rsvp-v2-sway","rsvp-v2-celebrate"),750)}
  if(kind!=="success"||x.effects.particle==="none")return;card.querySelectorAll(".rsvp-v2-spark").forEach(n=>n.remove());for(let i=0;i<(kind==="success"?9:4);i++){const p=el("span","rsvp-v2-spark");p.textContent={star:"★",petal:"❀",bubble:"○"}[x.effects.particle];p.setAttribute("aria-hidden","true");p.style.setProperty("--x",Math.cos(i*2.4)*85+"px");p.style.setProperty("--y",Math.sin(i*2.4)*65+"px");card.append(p);setTimeout(()=>p.remove(),750)}
