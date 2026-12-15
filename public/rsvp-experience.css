@@ -304,3 +304,21 @@
  .rsvp-v2-toyroom #publicFlow :is(.btn.block.large,.choice button,#successCalendar){font-size:14px}
 }
 @media(prefers-reduced-motion:reduce){.rsvp-v2-toyroom .rsvp-v2-mascot-animated{animation:none!important}}
+
+/* Visual revision 11 — finish the approved side-peeking stage without changing its layout. */
+.rsvp-v2-toyroom.public-page{padding-top:clamp(24px,12svh,100px)}
+.rsvp-v2-toyroom .public-card.rsvp-v2-has-logo.rsvp-v2-has-mascot{--character-width:calc(var(--side-lane) + 7px)}
+.rsvp-v2-toyroom .public-card.rsvp-v2-has-logo.rsvp-v2-has-mascot .rsvp-v2-hero.has-mascot{top:calc(var(--brand-height) + 12px);right:calc(-1 * var(--side-lane))}
+.rsvp-v2-toyroom #publicFlow{box-shadow:0 12px 32px #234e7929,0 2px 6px #234e7910}
+.rsvp-v2-toyroom #publicFlow .rsvp-v2-panel .choice button.active{outline:none}
+.rsvp-v2-toyroom #publicFlow :is(.btn.block.large,.choice button,#successCalendar):focus:not(:focus-visible){outline:none}
+.rsvp-v2-toyroom #publicFlow :is(.btn.block.large,.choice button,#successCalendar):focus-visible{outline:2px solid #285f95;outline-offset:3px}
+.rsvp-v2-toyroom #publicFlow .rsvp-v2-panel .choice button[data-c].active{filter:drop-shadow(0 0 3px #235a93a0) brightness(1.06)}
+.rsvp-v2-toyroom .rsvp-v2-sky .rsvp-v2-cloud{opacity:calc(var(--opacity)*.70)}
+.rsvp-v2-toyroom .rsvp-v2-progress .rsvp-v2-earned{animation:rsvp-v2-medal-glint .65s ease-out}
+@keyframes rsvp-v2-medal-glint{0%{transform:scale(.92);filter:grayscale(.5)}38%{transform:scale(1.22);filter:brightness(1.4) drop-shadow(0 0 5px #f7c54f)}100%{transform:scale(1);filter:none}}
+.rsvp-v2-toyroom.rsvp-v2-confirmed #publicFlow .success .bubble{animation:rsvp-v2-medal-glint .7s ease-out}
+.rsvp-v2-toyroom.rsvp-v2-confirmed .rsvp-v2-prop-rocket{animation:none}
+.rsvp-v2-toyroom .rsvp-v2-spark{pointer-events:none}
+@media(max-height:670px){.rsvp-v2-toyroom.public-page{padding-top:clamp(12px,5svh,32px)}}
+@media(prefers-reduced-motion:reduce){.rsvp-v2-toyroom .rsvp-v2-progress .rsvp-v2-earned,.rsvp-v2-toyroom.rsvp-v2-confirmed #publicFlow .success .bubble{animation:none!important}}
