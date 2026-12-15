@@ -54,14 +54,14 @@
       },
       "visual": {
         "enabled": true,
-        "style": "romantic",
         "typeface": "serif",
         "surface": "pearl",
         "lighting": true,
         "parallax": true,
         "icons": true,
         "ticket": true,
-        "reveal": true
+        "reveal": true,
+        "glow_color": "#ffffff"
       }
     }
   },

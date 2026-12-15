@@ -60,14 +60,14 @@
       },
       "visual": {
         "enabled": true,
-        "style": "playful",
         "typeface": "rounded",
         "surface": "paper",
         "lighting": true,
         "parallax": true,
         "icons": true,
         "ticket": true,
-        "reveal": true
+        "reveal": true,
+        "glow_color": "#ffffff"
       }
     }
   },

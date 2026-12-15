@@ -41,7 +41,7 @@ try{
  for(const file of ['woody-animated','woody-poster']){
  const dims=await page.evaluate(async file=>{const i=new Image();i.src='/pilot/miguel/'+file+'.webp';await i.decode();return [i.naturalWidth,i.naturalHeight]},file);assert.deepEqual(dims,[366,600]);}
  const animated=await page.request.get(base+'/pilot/miguel/woody-animated.webp');assert.ok((await animated.body()).includes(Buffer.from('ANIM')));
- assert.equal(await page.locator('.rsvp-v2-polished').count(),1);assert.equal(await page.locator('.rsvp-v2-art-playful.rsvp-v2-surface-paper').count(),1);
+ assert.equal(await page.locator('.rsvp-v2-polished').count(),1);assert.equal(await page.locator('.rsvp-v2-art.rsvp-v2-surface-paper').count(),1);
  await page.locator('.rsvp-v2-monogram img').evaluate(im=>im.decode());
  assert.equal(await page.locator('.rsvp-v2-monogram img').evaluate(im=>im.naturalWidth),461);
  assert.match(await panel(page).locator('[data-wizard=next]').evaluate(b=>getComputedStyle(b).borderImageSource),/button-denim\.webp/);
@@ -79,7 +79,7 @@ try{
  await page.goto(base+'/frame');const frame=page.frameLocator('iframe');await frame.locator('.rsvp-v2-wizard').waitFor();
  await panel(frame).locator('#fp').fill('Recusa fictícia');await next(frame);await panel(frame).locator('[data-r=no]').click();assert.equal(await panel(frame).locator('#freeSection').count(),0);await submit(frame);await frame.locator('#publicFlow .success').waitFor();assert.equal(payloads[2].response_status,'no');assert.deepEqual(payloads[2].members,[]);
  waitlist=true;event.max_people_per_rsvp=1;await open();await panel(page).locator('#fp').fill('Individual fictício');await next(page);await panel(page).locator('[data-r=yes]').click();await submit(page);await page.getByText('Lista de espera',{exact:true}).waitFor();assert.equal(payloads[3].members.length,1);
- for(const slug of ['piloto-classico','piloto-cinematografico']){const variant=JSON.parse(readFileSync('examples/'+slug+'.json','utf8'));event.appearance_settings=variant.appearance_settings;event.appearance_settings.logo_url='/preview-monogram.svg';await open();assert.equal(await page.locator('.rsvp-v2-art-'+variant.appearance_settings.experience.visual.style).count(),1);await page.screenshot({path:artifact+'/'+slug+'.png',animations:'disabled'});}
+ const independent=JSON.parse(JSON.stringify(event.appearance_settings));event.appearance_settings.experience.visual.surface='gold';event.appearance_settings.experience.visual.typeface='serif';await open();assert.equal(await page.locator('.rsvp-v2-art.rsvp-v2-surface-gold.rsvp-v2-font-serif').count(),1);event.appearance_settings=independent;
  event.appearance_settings.experience.enabled=false;await page.goto(base+'/e/teste');await page.locator('#frf').waitFor();assert.equal(await page.locator('.rsvp-v2-wizard').count(),0);assert.deepEqual(errors,[]);
  console.log('RSVP V2: public renderer, mobile, iframe, validation, retry, waitlist, legacy passed');
  await ctx.close();

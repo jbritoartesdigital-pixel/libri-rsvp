@@ -1,4 +1,4 @@
-name: Piloto visual RSVP V2 - revisão 17
+name: Piloto visual RSVP V2 - revisão 18
 on:
   push:
     branches: ['preview/rsvp-v2-piloto']
@@ -45,7 +45,7 @@ jobs:
           }
           check / 'LABORATÓRIO DE CONVITES'
           check /convite-miguel.html 'id="modalRsvp"'
-          check /rsvp-experience.css 'Visual revision 17'
+          check /rsvp-experience.css 'Visual revision 18'
           check /rsvp-experience.js 'panels\[0\].append(nameField)'
           check /toy-assets/sheriff-star.webp 'WEBP'
           check /toy-assets/cloud-01.webp 'WEBP'
@@ -55,14 +55,15 @@ jobs:
           check /pilot/miguel/woody-poster.webp 'WEBP'
           check /toy-assets/ui/button-denim.webp 'WEBP'
           check /api/public/events/piloto-infantil 'preview-only'
-          check /api/public/events/piloto-classico 'preview-only'
-          check /api/public/events/piloto-cinematografico 'preview-only'
+          for slug in piloto-elegante piloto-classico piloto-cinematografico; do
+            test "$(curl -sS -o /dev/null -w '%{http_code}' "$URL/api/public/events/$slug")" = 404
+          done
           check '/e/piloto-infantil?embed=1' 'id="app"'
           echo "PILOTO_URL=$URL/"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: piloto-visual-r17
+          name: piloto-visual-r18
           path: .artifacts/rsvp-v2/
           include-hidden-files: true
           if-no-files-found: ignore
