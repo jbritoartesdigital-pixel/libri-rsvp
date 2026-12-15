@@ -37,6 +37,9 @@ try{
  async function open(){await page.goto(base+'/e/teste');await page.locator('.rsvp-v2-wizard').waitFor()}
  event.appearance_settings.logo_url='/pilot/miguel/monogram.webp';
  await open();
+ for(const file of ['woody-animated','woody-poster']){
+ const dims=await page.evaluate(async file=>{const i=new Image();i.src='/pilot/miguel/'+file+'.webp';await i.decode();return [i.naturalWidth,i.naturalHeight]},file);assert.deepEqual(dims,[366,600]);}
+ const animated=await page.request.get(base+'/pilot/miguel/woody-animated.webp');assert.ok((await animated.body()).includes(Buffer.from('ANIM')));
  await page.locator('.rsvp-v2-monogram img').evaluate(im=>im.decode());
  assert.equal(await page.locator('.rsvp-v2-monogram img').evaluate(im=>im.naturalWidth),461);
  assert.match(await panel(page).locator('[data-wizard=next]').evaluate(b=>getComputedStyle(b).backgroundImage),/button-denim-wide/);

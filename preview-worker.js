@@ -3,7 +3,7 @@ import toy from './examples/rsvp-v2-brinquedos.json';
 import elegant from './examples/rsvp-v2-elegante.json';
 const eventFor=(slug,origin)=>{
  const isToy=slug==='piloto-infantil',preset=isToy?toy:elegant;
- return {...preset,id:'preview-only',slug,title:isToy?'Miguel, 5 anos':'Uma celebração especial',event_date:'2027-06-01',event_time:'16:00',rsvp_mode:'free',status:'active',accepting_rsvp:true,background_type:'none',max_people_per_rsvp:4,extra_fields:{child_age:true,love_message:true},appearance_settings:{...preset.appearance_settings,logo_url:isToy?origin+'/pilot/miguel/monogram.webp':origin+'/preview-monogram.svg',experience:{...preset.appearance_settings.experience,mascot:isToy?{enabled:true,source:origin+'/preview-mascot.svg',poster:origin+'/preview-mascot.svg',size:112,reaction:'bounce'}:preset.appearance_settings.experience.mascot}}};
+ return {...preset,id:'preview-only',slug,title:isToy?'Miguel, 5 anos':'Uma celebração especial',event_date:'2027-06-01',event_time:'16:00',rsvp_mode:'free',status:'active',accepting_rsvp:true,background_type:'none',max_people_per_rsvp:4,extra_fields:{child_age:true,love_message:true},appearance_settings:{...preset.appearance_settings,logo_url:isToy?origin+'/pilot/miguel/monogram.webp':origin+'/preview-monogram.svg',experience:{...preset.appearance_settings.experience,mascot:isToy?{enabled:true,source:origin+'/pilot/miguel/woody-animated.webp',poster:origin+'/pilot/miguel/woody-poster.webp',size:112,reaction:'bounce'}:preset.appearance_settings.experience.mascot}}};
 };
 const json=(data,status=200)=>Response.json(data,{status,headers:{'Cache-Control':'no-store','X-Robots-Tag':'noindex, nofollow'}});
 export default {async fetch(request,env){

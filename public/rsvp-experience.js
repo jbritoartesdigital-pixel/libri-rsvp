@@ -3,7 +3,7 @@ const one=(v,options,fallback)=>options.includes(v)?v:fallback;
 const number=(v,min,max,fallback)=>typeof v==="number"&&Number.isFinite(v)?Math.max(min,Math.min(max,v)):fallback;
 const color=(v,fallback)=>typeof v==="string"&&/^#[0-9a-f]{6}$/i.test(v)?v:fallback;
 const object=v=>v&&typeof v==="object"&&!Array.isArray(v)?v:{};
-const url=v=>{try{const u=new URL(v);return u.protocol==="https:"&&!u.username&&!u.password&&(u.hostname==="midia.libriconvites.com.br"||(typeof location!=="undefined"&&u.origin===location.origin&&u.pathname==="/preview-mascot.svg"))?u.href:""}catch{return ""}};
+const url=v=>{try{const u=new URL(v);return u.protocol==="https:"&&!u.username&&!u.password&&(u.hostname==="midia.libriconvites.com.br"||(typeof location!=="undefined"&&u.origin===location.origin&&["/preview-mascot.svg","/pilot/miguel/woody-animated.webp","/pilot/miguel/woody-poster.webp"].includes(u.pathname)))?u.href:""}catch{return ""}};
 export function normalizeExperience(value){
  const x=object(value);if(x.version!==2)return {version:2,enabled:false};
  const b=object(x.button),m=object(x.mascot),s=object(x.sound),e=object(x.effects);
@@ -34,7 +34,7 @@ export function mountExperience(root,event){
  let mascot=null,timer;
  if(x.mascot.enabled&&(x.mascot.source||x.mascot.poster)){
  mascot=el("div","rsvp-v2-mascot");mascot.setAttribute("aria-hidden","true");mascot.style.setProperty("--v2-mascot-size",x.mascot.size+"px");const img=el("img","rsvp-v2-idle");img.alt="";const reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;img.src=reduce?(x.mascot.poster||""):(x.mascot.source||x.mascot.poster);if(reduce&&!x.mascot.poster)mascot.hidden=true;
- img.onerror=()=>{if(x.mascot.poster&&img.src!==x.mascot.poster)img.src=x.mascot.poster;else mascot.hidden=true};mascot.append(img);hero.append(mascot);hero.classList.add("has-mascot");card.classList.add("rsvp-v2-has-mascot");
+ img.onerror=()=>{if(x.mascot.poster&&img.src!==x.mascot.poster)img.src=x.mascot.poster;else mascot.hidden=true};if(x.mascot.source.endsWith("/woody-animated.webp"))mascot.classList.add("rsvp-v2-mascot-animated");mascot.append(img);hero.append(mascot);hero.classList.add("has-mascot");card.classList.add("rsvp-v2-has-mascot");
  }
  const en=event.appearance_settings?.interface_language==="en";
  let enabled=x.sound.enabled,ctx;

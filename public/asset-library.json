@@ -126,7 +126,16 @@
     "pilot_miguel": {
       "monogram": "/pilot/miguel/monogram.webp",
       "reusable": false,
-      "fictional": true
+      "fictional": true,
+      "mascot": {
+        "source": "/pilot/miguel/woody-animated.webp",
+        "poster": "/pilot/miguel/woody-poster.webp",
+        "width": 366,
+        "height": 600,
+        "frames": 72,
+        "duration_ms": 6000,
+        "reusable": false
+      }
     }
   }
 }

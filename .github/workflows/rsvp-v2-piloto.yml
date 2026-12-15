@@ -1,4 +1,4 @@
-name: Piloto visual RSVP V2 - revisão 7
+name: Piloto visual RSVP V2 - revisão 8
 on:
   push:
     branches: ['preview/rsvp-v2-piloto']
@@ -44,12 +44,14 @@ jobs:
             return 1
           }
           check / 'LABORATÓRIO DE CONVITES'
-          check /rsvp-experience.css 'Visual revision 7'
+          check /rsvp-experience.css 'Visual revision 8'
           check /rsvp-experience.js 'panels\[0\].append(nameField)'
           check /toy-assets/sheriff-star.webp 'WEBP'
           check /toy-assets/cloud-01.webp 'WEBP'
           check /toy-assets/cowboy-hat.webp 'WEBP'
           check /pilot/miguel/monogram.webp 'WEBP'
+          check /pilot/miguel/woody-animated.webp 'ANIM'
+          check /pilot/miguel/woody-poster.webp 'WEBP'
           check /toy-assets/ui/button-denim-wide.webp 'WEBP'
           check /api/public/events/piloto-infantil 'preview-only'
           check '/e/piloto-infantil?embed=1' 'id="app"'
@@ -57,7 +59,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: piloto-visual-r7
+          name: piloto-visual-r8
           path: .artifacts/rsvp-v2/
           include-hidden-files: true
           if-no-files-found: ignore

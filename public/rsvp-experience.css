@@ -214,3 +214,14 @@
 .rsvp-v2-toyroom.rsvp-v2-confirmed #publicFlow .success .bubble{width:112px;height:112px;background:transparent url('/toy-assets/ui/sheriff-badge.webp') center/contain no-repeat;box-shadow:none;border:0;color:transparent;font-size:0;filter:drop-shadow(0 5px 5px #9a63144a);animation:rsvp-v2-badge-in .65s cubic-bezier(.2,1.6,.4,1)}
 @media(max-width:360px){.rsvp-v2-toyroom .rsvp-v2-monogram{height:96px}.rsvp-v2-toyroom .rsvp-v2-monogram .public-event-logo{width:169px;height:86px}.rsvp-v2-toyroom .public-card.rsvp-v2-has-logo.rsvp-v2-has-mascot .rsvp-v2-hero.has-mascot{top:31px}.rsvp-v2-toyroom .public-card.rsvp-v2-has-logo .rsvp-v2-hat{top:52px}}
 @media(prefers-reduced-motion:reduce){.rsvp-v2-toyroom .rsvp-v2-progress .rsvp-v2-earned,.rsvp-v2-toyroom.rsvp-v2-confirmed #publicFlow .success .bubble{animation:none}}
+
+/* Visual revision 8 — original animated Woody, transparent, positioned behind the card. */
+.rsvp-v2-toyroom .public-card.rsvp-v2-has-logo.rsvp-v2-has-mascot{width:min(calc(100% - 66px),380px)!important;margin-right:66px}
+.rsvp-v2-toyroom .public-card.rsvp-v2-has-logo.rsvp-v2-has-mascot .rsvp-v2-hero.has-mascot{width:137px;height:224px;top:29px;right:-67px}
+.rsvp-v2-toyroom .public-card.rsvp-v2-has-logo.rsvp-v2-has-mascot .rsvp-v2-hero .rsvp-v2-mascot-animated{width:137px!important;height:224px!important;filter:drop-shadow(0 3px 3px #17445c35)}
+.rsvp-v2-toyroom .rsvp-v2-mascot-animated img{animation:none;object-fit:contain;object-position:top right}
+@media(max-width:360px){
+ .rsvp-v2-toyroom .public-card.rsvp-v2-has-logo.rsvp-v2-has-mascot{width:calc(100% - 52px)!important;margin-right:52px}
+ .rsvp-v2-toyroom .public-card.rsvp-v2-has-logo.rsvp-v2-has-mascot .rsvp-v2-hero.has-mascot{width:118px;height:193px;right:-53px;top:23px}
+ .rsvp-v2-toyroom .public-card.rsvp-v2-has-logo.rsvp-v2-has-mascot .rsvp-v2-hero .rsvp-v2-mascot-animated{width:118px!important;height:193px!important}
+}
