@@ -1,4 +1,5 @@
 import {normalizeExperience} from '../public/rsvp-experience.js';
+import {themeReferences} from '../public/rsvp-theme.js';
 import {passkeyRoutes} from './passkeys.js';
 import {guestExtraRoutes,capacityCheck,queueWaitlist} from './guest-extras.js';
 import {qrRoutes,assignQr} from './checkin.js';
@@ -1438,7 +1439,8 @@ async function createEvent(env, body) {
 
 
   const extraFields = normalizeExtraFields(body.extra_fields || {});
-  const appearance = normalizeAppearance(body.appearance_settings || {});
+  const incomingAppearance=body.appearance_settings||{};
+  const appearance = normalizeAppearance({...incomingAppearance,...(body.rsvp_mode!=="list"&&incomingAppearance.experience===undefined?{experience:{version:2,enabled:true}}:{})});
   const publicTexts = normalizePublicTexts(body.public_texts || {}, appearance.interface_language);
   const clientPermissions = normalizeClientPermissions(body.client_permissions || {});
   const backgroundType = normalizeBackgroundType(body.background_type);
@@ -1524,7 +1526,7 @@ async function updateEvent(env, current, body, actorRole = "admin") {
 
 
   const appearance = body.appearance_settings !== undefined
-    ? normalizeAppearance(body.appearance_settings)
+    ? normalizeAppearance({...body.appearance_settings,...(body.appearance_settings.experience===undefined&&safeJson(current.appearance_settings,{}).experience!==undefined?{experience:safeJson(current.appearance_settings,{}).experience}:{})})
     : normalizeAppearance(safeJson(current.appearance_settings, {}));
 
 
@@ -1648,7 +1650,10 @@ async function updateEventFromClient(env, current, body) {
 
 
     if (body.appearance_settings !== undefined) {
-      patch.appearance_settings = body.appearance_settings;
+      patch.appearance_settings = {...body.appearance_settings};
+      const existingExperience=safeJson(current.appearance_settings,{}).experience;
+      if(existingExperience!==undefined)patch.appearance_settings.experience=existingExperience;
+      else delete patch.appearance_settings.experience;
     }
 
 
@@ -2071,6 +2076,8 @@ async function deleteEventMedia(env, event, mediaId) {
   }
 
 
+  const currentAppearance=normalizeAppearance(safeJson(event.appearance_settings,{}));
+  if(currentAppearance.experience?.enabled&&themeReferences(currentAppearance.experience,media.public_url))throw new HttpError(409,"Esta mídia está em uso na experiência V2. Substitua-a antes de remover.");
   await env.MEDIA.delete(media.object_key);
 
 

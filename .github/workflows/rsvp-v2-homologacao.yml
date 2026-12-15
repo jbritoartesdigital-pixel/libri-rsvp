@@ -1,4 +1,4 @@
-name: Homologação isolada RSVP V2
+name: Homologação integração RSVP V2 (sem publicar)
 on:
   push:
     branches: ['feat/rsvp-v2-experiencia']
@@ -24,6 +24,8 @@ jobs:
           npm run check
           npm test
           node --check public/rsvp-experience.js
+          node --check public/libri-json-tools.js
+          node scripts/validate-rsvp-art.mjs examples/rsvp-v2-brinquedos.json
       - name: Navegação com dados fictícios
         run: |
           npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.58.2
@@ -38,24 +40,3 @@ jobs:
           path: .artifacts/
           if-no-files-found: ignore
           retention-days: 5
-  chroma:
-    runs-on: windows-latest
-    timeout-minutes: 8
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-      - name: Empacotar no Windows
-        shell: pwsh
-        run: |
-          python -m pip install Pillow==11.3.0 pyinstaller==6.15.0
-          python -m py_compile tools/chroma-studio/chroma_studio.py
-          python -m PyInstaller --noconfirm --onefile --windowed --name LibriChromaStudio tools/chroma-studio/chroma_studio.py
-          Copy-Item tools/chroma-studio/LEIA-ME.txt dist/
-          if (!(Test-Path dist/LibriChromaStudio.exe)) { throw 'Executável ausente' }
-      - uses: actions/upload-artifact@v4
-        with:
-          name: Libri-Chroma-Studio-Windows
-          path: dist/
-          retention-days: 7
