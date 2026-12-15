@@ -68,6 +68,62 @@
         "ticket": true,
         "reveal": true,
         "glow_color": "#ffffff"
+      },
+      "art": {
+        "enabled": true,
+        "compatibility_toyroom": true,
+        "layers": [],
+        "buttons": {
+          "next": {
+            "src": "/toy-assets/ui/button-denim.webp"
+          },
+          "yes": {
+            "src": "/toy-assets/ui/button-red.webp"
+          },
+          "no": {
+            "src": "/toy-assets/ui/button-wood.webp",
+            "color": "#39240e"
+          },
+          "companion_yes": {
+            "src": "/toy-assets/ui/button-leather.webp"
+          },
+          "companion_no": {
+            "src": "/toy-assets/ui/button-wood.webp",
+            "color": "#39240e"
+          },
+          "submit": {
+            "src": "/toy-assets/ui/button-red.webp"
+          },
+          "calendar": {
+            "src": "/toy-assets/ui/button-wood.webp",
+            "color": "#39240e"
+          }
+        },
+        "progress": {
+          "src": "/toy-assets/ui/sheriff-badge.webp",
+          "size": 19
+        },
+        "entry": {
+          "monogram": {
+            "type": "fade",
+            "duration": 350
+          },
+          "card": {
+            "type": "fade",
+            "duration": 280
+          }
+        },
+        "final": {
+          "badge": "/toy-assets/ui/sheriff-badge.webp",
+          "badge_size": 88,
+          "badge_entry": {
+            "type": "pop",
+            "duration": 650
+          },
+          "particle": "/toy-assets/sparkle.webp",
+          "particle_count": 12,
+          "particle_radius": 65
+        }
       }
     }
   },

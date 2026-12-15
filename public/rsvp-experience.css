@@ -423,3 +423,18 @@
 @media(prefers-reduced-motion:reduce){.rsvp-v2-art-reveal.rsvp-v2-confirmed #publicFlow .success{animation:none!important}.rsvp-v2-art-reveal .rsvp-v2-sky{transition:none!important}}
 
 /* Visual revision 18 — event JSON only; no preset style selector. */
+
+/* Visual revision 19 — per-event independent art, no fixed style catalog. */
+.rsvp-v2 .public-card{position:relative}
+.rsvp-v2-custom-layer{position:absolute;pointer-events:none;--w:var(--art-mobile-width);--h:var(--art-mobile-height);--x:var(--art-mobile-x);--y:var(--art-mobile-y);width:var(--w);height:var(--h);left:clamp(calc(var(--w)/2),var(--x),calc(100% - var(--w)/2));top:clamp(calc(var(--h)/2),var(--y),calc(100% - var(--h)/2));transform:translate(-50%,-50%);display:grid;place-items:center}
+.rsvp-v2-custom-layer[hidden]{display:none!important}
+.rsvp-v2-custom-layer img{width:100%;height:100%;max-width:100%;max-height:100%;object-fit:contain;pointer-events:none}
+.rsvp-v2-plane-background{position:fixed;z-index:1}
+.rsvp-v2-plane-behind{z-index:1}
+.rsvp-v2-plane-front{z-index:4}
+.rsvp-v2 .public-card:has(.rsvp-v2-plane-behind) #publicFlow{z-index:2}
+@media(min-width:680px){.rsvp-v2-custom-layer{--w:var(--art-desktop-width);--h:var(--art-desktop-height);--x:var(--art-desktop-x);--y:var(--art-desktop-y)}}
+.rsvp-v2 #publicFlow.rsvp-v2-custom-frame::before{content:"";position:absolute;inset:0;border:var(--art-frame-edge) solid transparent;border-image:var(--art-frame) var(--art-frame-slice) / var(--art-frame-edge) / 0 stretch;border-radius:inherit;pointer-events:none;z-index:3}
+.rsvp-v2-custom-progress{background-position:center!important;background-size:contain!important;background-repeat:no-repeat!important;font-size:0!important;display:block}
+.rsvp-v2 #publicFlow .rsvp-v2-custom-badge{border:0!important;box-shadow:none!important;font-size:0!important;color:transparent!important}
+.rsvp-v2 .rsvp-v2-custom-particle{background-position:center;background-size:contain;background-repeat:no-repeat;width:var(--size,22px);height:var(--size,22px);font-size:0!important}

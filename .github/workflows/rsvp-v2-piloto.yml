@@ -1,4 +1,4 @@
-name: Piloto visual RSVP V2 - revisão 18
+name: Piloto visual RSVP V2 - revisão 19
 on:
   push:
     branches: ['preview/rsvp-v2-piloto']
@@ -23,6 +23,8 @@ jobs:
           npm install --no-audit --no-fund
           npm run vendor:pdf
           node --check public/rsvp-experience.js
+          node --check public/rsvp-art-config.js
+          node scripts/validate-rsvp-art.mjs examples/rsvp-v2-brinquedos.json
           npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.58.2
           node tests/rsvp-v2-browser.mjs
       - name: Atualizar somente piloto
@@ -45,7 +47,7 @@ jobs:
           }
           check / 'LABORATÓRIO DE CONVITES'
           check /convite-miguel.html 'id="modalRsvp"'
-          check /rsvp-experience.css 'Visual revision 18'
+          check /rsvp-experience.css 'Visual revision 19'
           check /rsvp-experience.js 'panels\[0\].append(nameField)'
           check /toy-assets/sheriff-star.webp 'WEBP'
           check /toy-assets/cloud-01.webp 'WEBP'
@@ -63,7 +65,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: piloto-visual-r18
+          name: piloto-visual-r19
           path: .artifacts/rsvp-v2/
           include-hidden-files: true
           if-no-files-found: ignore
