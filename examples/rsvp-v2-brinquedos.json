@@ -23,7 +23,7 @@
         {
           "type": "cloud",
           "count": 8,
-          "duration_seconds": 12,
+          "duration_seconds": 22,
           "opacity": 0.8
         },
         {
@@ -46,7 +46,8 @@
         "volume": 0.1
       },
       "effects": {
-        "particle": "star"
+        "particle": "star",
+        "polish": true
       },
       "progress": {
         "style": "stars"

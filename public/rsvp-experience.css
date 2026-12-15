@@ -336,3 +336,27 @@
 
 /* Visual revision 14 — one extra pixel toward the right edge. */
 .rsvp-v2-toyroom .public-card.rsvp-v2-has-logo.rsvp-v2-has-mascot .rsvp-v2-hero.has-mascot{right:calc(-1 * var(--side-lane) - 2px)}
+
+/* Visual revision 15 — reusable opt-in polish; the host invitation is unchanged. */
+.rsvp-v2-polished.rsvp-v2-toyroom.public-page{padding-top:clamp(28px,calc(12svh + 10px),110px)}
+.rsvp-v2-polished.rsvp-v2-toyroom #publicFlow{background:linear-gradient(145deg,#fffef9 10%,#fffaf0 100%);box-shadow:0 14px 35px #234e7929,0 3px 7px #234e7910,inset 0 1px 0 #fff}
+.rsvp-v2-polished #publicFlow :is(input:not([type="hidden"]),textarea){transition:border-color .16s,box-shadow .16s;scroll-margin-block:20px}
+.rsvp-v2-polished #publicFlow :is(input:not([type="hidden"]),textarea):focus{outline:none;border-color:var(--event-primary,#3978b2);box-shadow:0 0 0 3px #448ac222}
+.rsvp-v2-polished #publicFlow .rsvp-v2-wizard{position:relative}
+.rsvp-v2-polished #publicFlow .rsvp-v2-exit-ghost{pointer-events:none;overflow:hidden}
+.rsvp-v2-polished.rsvp-v2-toyroom #publicFlow :is(.btn.block.large,.choice button,#successCalendar){transition:transform .14s cubic-bezier(.2,.7,.25,1),filter .14s}
+.rsvp-v2-polished.rsvp-v2-toyroom #publicFlow :is(.btn.block.large,.choice button,#successCalendar):active:not(:disabled){transform:translateY(3px) scale(.978);filter:brightness(.95) drop-shadow(0 1px 1px #65492825)}
+.rsvp-v2-polished.rsvp-v2-toyroom .rsvp-v2-sky .rsvp-v2-cloud{opacity:calc(var(--opacity)*.95);animation-duration:calc(var(--duration)*1.2)}
+.rsvp-v2-polished.rsvp-v2-toyroom .rsvp-v2-prop-star-ball{animation:rsvp-v2-polished-ball 6.5s ease-in-out infinite;transform-origin:50% 90%}
+@keyframes rsvp-v2-polished-ball{0%,100%{transform:translateY(0) rotate(-5deg)}50%{transform:translateY(-5px) rotate(6deg)}}
+.rsvp-v2-polished.rsvp-v2-toyroom .rsvp-v2-prop-rocket{animation:rsvp-v2-polished-rocket 8s ease-in-out infinite;animation-delay:-2s}
+@keyframes rsvp-v2-polished-rocket{0%,100%{transform:translateY(0) rotate(12deg)}50%{transform:translateY(-9px) rotate(7deg)}}
+.rsvp-v2-polished.rsvp-v2-toyroom.rsvp-v2-confirmed .rsvp-v2-prop-rocket{animation:none}
+.rsvp-v2-polished.rsvp-v2-toyroom .rsvp-v2-progress .rsvp-v2-earned{animation:rsvp-v2-polished-medal .72s ease-out}
+@keyframes rsvp-v2-polished-medal{0%{transform:scale(.92)}38%{transform:scale(1.25);filter:brightness(1.55) drop-shadow(0 0 5px #ffd36c)}75%{transform:scale(1.03);filter:brightness(1.08)}100%{transform:scale(1);filter:none}}
+.rsvp-v2-polished.rsvp-v2-toyroom.rsvp-v2-confirmed #publicFlow .success .bubble{animation:rsvp-v2-polished-medal .85s ease-out}
+.rsvp-v2-polished .rsvp-v2-spark{animation-delay:var(--spark-delay,0ms);animation-duration:.85s;animation-fill-mode:both}
+@media(max-height:670px){.rsvp-v2-polished.rsvp-v2-toyroom.public-page{padding-top:clamp(12px,5svh,28px)}}
+.rsvp-v2-polished.rsvp-v2-editing.public-page{scroll-padding-block:16px 75px}
+@media(max-height:520px){.rsvp-v2-polished.rsvp-v2-editing.public-page{padding-top:8px;padding-bottom:24px;align-items:start;overflow-y:auto}.rsvp-v2-polished.rsvp-v2-editing .rsvp-v2-toys{visibility:hidden}}
+@media(prefers-reduced-motion:reduce){.rsvp-v2-polished :is(.rsvp-v2-cloud,.rsvp-v2-prop,.rsvp-v2-earned,.success .bubble,.rsvp-v2-spark){animation:none!important}.rsvp-v2-polished #publicFlow :is(input,textarea,button){transition:none!important}}
