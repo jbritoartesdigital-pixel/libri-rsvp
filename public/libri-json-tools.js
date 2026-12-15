@@ -1,4 +1,4 @@
-import {normalizeExperience} from "./rsvp-experience.js?v=20261214-integracao";
+import {normalizeExperience} from "./rsvp-experience.js?v=20261215-seated";
 import {prepareTheme,assetNames,visualPatch} from "./rsvp-theme.js";
 const SCHEMA_VERSION=1;
 const CURRENT_EVENT_KEY="libri_rsvp_current_event_id";
