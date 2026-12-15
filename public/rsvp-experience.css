@@ -322,3 +322,9 @@
 .rsvp-v2-toyroom .rsvp-v2-spark{pointer-events:none}
 @media(max-height:670px){.rsvp-v2-toyroom.public-page{padding-top:clamp(12px,5svh,32px)}}
 @media(prefers-reduced-motion:reduce){.rsvp-v2-toyroom .rsvp-v2-progress .rsvp-v2-earned,.rsvp-v2-toyroom.rsvp-v2-confirmed #publicFlow .success .bubble{animation:none!important}}
+
+/* Visual revision 12 — midpoint between R10 and R11, approved micro-adjustments only. */
+.rsvp-v2-toyroom.public-page{padding-top:clamp(16px,calc(12svh - 15px),85px)}
+.rsvp-v2-toyroom .public-card.rsvp-v2-has-logo.rsvp-v2-has-mascot{--character-width:calc(var(--side-lane) + 14px)}
+.rsvp-v2-toyroom[data-rsvp-step="0"] #publicFlow{display:flex;flex-direction:column;justify-content:center}
+@media(max-height:670px){.rsvp-v2-toyroom.public-page{padding-top:clamp(12px,calc(5svh - 8px),24px)}}
