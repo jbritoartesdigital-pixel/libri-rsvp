@@ -1,4 +1,4 @@
-name: Piloto visual RSVP V2 - revisão 19
+name: Piloto visual RSVP V2 - revisão 19 (teste de camadas corrigido)
 on:
   push:
     branches: ['preview/rsvp-v2-piloto']
