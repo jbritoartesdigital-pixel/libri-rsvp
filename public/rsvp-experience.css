@@ -328,3 +328,8 @@
 .rsvp-v2-toyroom .public-card.rsvp-v2-has-logo.rsvp-v2-has-mascot{--character-width:calc(var(--side-lane) + 14px)}
 .rsvp-v2-toyroom[data-rsvp-step="0"] #publicFlow{display:flex;flex-direction:column;justify-content:center}
 @media(max-height:670px){.rsvp-v2-toyroom.public-page{padding-top:clamp(12px,calc(5svh - 8px),24px)}}
+
+/* Visual revision 13 — only the approved one-pixel alignment and first-step height. */
+.rsvp-v2-toyroom .public-card.rsvp-v2-has-logo.rsvp-v2-has-mascot .rsvp-v2-hero.has-mascot{right:calc(-1 * var(--side-lane) - 1px)}
+.rsvp-v2-toyroom[data-rsvp-step="0"] #publicFlow{min-height:264px}
+@media(max-width:360px){.rsvp-v2-toyroom[data-rsvp-step="0"] #publicFlow{min-height:252px}}

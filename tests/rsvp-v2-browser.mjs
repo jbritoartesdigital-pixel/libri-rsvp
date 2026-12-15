@@ -53,7 +53,7 @@ try{
  }
  assert.equal(await page.locator('.rsvp-v2-hat').count(),0);
  const mascot=await page.locator('.rsvp-v2-mascot-animated').boundingBox();assert.ok(mascot&&mascot.width>=90&&mascot.height>=145&&mascot.x+mascot.width<=391);
- const formBox=await page.locator('#publicFlow').boundingBox();assert.ok(formBox&&formBox.width>=245&&formBox.height>=300);assert.ok(Math.abs(mascot.x-(formBox.x+formBox.width)+14)<=2);
+ const formBox=await page.locator('#publicFlow').boundingBox();assert.ok(formBox&&formBox.width>=245&&formBox.height>=264&&formBox.height<304);assert.ok(Math.abs(mascot.x-(formBox.x+formBox.width)+13)<=2);
  await page.screenshot({path:artifact+'/01-entrada.png',animations:'disabled'});
  assert.equal(await panel(page).locator('#fp').isVisible(),true);await next(page);
  assert.match(await page.locator('.rsvp-v2-step-error').textContent(),/nome/i);
