@@ -57,6 +57,17 @@
         "name": "Qual é o seu nome?",
         "companions": "Vai levar alguém?",
         "finish": "Quer deixar um recadinho?"
+      },
+      "visual": {
+        "enabled": true,
+        "style": "playful",
+        "typeface": "rounded",
+        "surface": "paper",
+        "lighting": true,
+        "parallax": true,
+        "icons": true,
+        "ticket": true,
+        "reveal": true
       }
     }
   },

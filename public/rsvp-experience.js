@@ -6,29 +6,30 @@ const object=v=>v&&typeof v==="object"&&!Array.isArray(v)?v:{};
 const url=v=>{try{const u=new URL(v);return u.protocol==="https:"&&!u.username&&!u.password&&(u.hostname==="midia.libriconvites.com.br"||(typeof location!=="undefined"&&u.origin===location.origin&&["/preview-mascot.svg","/pilot/miguel/woody-animated.webp","/pilot/miguel/woody-poster.webp"].includes(u.pathname)))?u.href:""}catch{return ""}};
 export function normalizeExperience(value){
  const x=object(value);if(x.version!==2)return {version:2,enabled:false};
- const b=object(x.button),m=object(x.mascot),s=object(x.sound),e=object(x.effects);
+ const b=object(x.button),m=object(x.mascot),s=object(x.sound),e=object(x.effects),v=object(x.visual);
  return {version:2,enabled:x.enabled===true,button:{material:one(b.material,["denim","leather","wood","crystal","gold","jelly","plain"],"plain"),stitching:b.stitching===true,depth:number(b.depth,0,7,5),radius:number(b.radius,8,28,15),edge_color:color(b.edge_color,"#624b47")},
  ambient:(Array.isArray(x.ambient)?x.ambient:[]).slice(0,3).map(v=>{const a=object(v);return{type:one(a.type,["cloud","star","petal","bubble"],"cloud"),count:Math.floor(number(a.count,0,8,5)),duration_seconds:number(a.duration_seconds,10,60,22),opacity:number(a.opacity,0,.8,.4)}}),
  mascot:{enabled:m.enabled===true,source:url(m.source),poster:url(m.poster),size:number(m.size,60,140,104),reaction:one(m.reaction,["bounce","sway"],"bounce")},
  sound:{enabled:s.enabled===true,click:one(s.click,["toy_click","chime","wood","bubble"],"toy_click"),volume:number(s.volume,0,.3,.15)},
- effects:{particle:one(e.particle,["star","petal","bubble","none"],"none"),polish:e.polish===true},texts:Object.fromEntries(["attendance","name","companions","finish"].map(k=>[k,typeof x.texts?.[k]==="string"?x.texts[k].trim().slice(0,100):""])),progress:{style:one(x.progress?.style,["stars","dots"],"dots")}};
+ effects:{particle:one(e.particle,["star","petal","bubble","none"],"none"),polish:e.polish===true},visual:{enabled:v.enabled===true,style:one(v.style,["playful","classic","romantic","cinematic"],"playful"),typeface:one(v.typeface,["rounded","serif","modern","system"],"system"),surface:one(v.surface,["paper","wood","fabric","gold","crystal","pearl","minimal"],"paper"),lighting:v.lighting!==false,parallax:v.parallax!==false,icons:v.icons!==false,ticket:v.ticket!==false,reveal:v.reveal!==false},texts:Object.fromEntries(["attendance","name","companions","finish"].map(k=>[k,typeof x.texts?.[k]==="string"?x.texts[k].trim().slice(0,100):""])),progress:{style:one(x.progress?.style,["stars","dots"],"dots")}};
 }
 export function mountExperience(root,event){
  const x=normalizeExperience(event.appearance_settings?.experience);
  if(!x.enabled||event.rsvp_mode!=="free"||!root)return null;
  const page=root.closest(".public-page"),card=root.closest(".public-card");
  if(!page||!card)return null;
- page.classList.add("rsvp-v2","rsvp-v2-"+x.button.material);if(x.button.stitching)page.classList.add("rsvp-v2-stitched");if(x.effects.polish)page.classList.add("rsvp-v2-polished");
+ page.classList.add("rsvp-v2","rsvp-v2-"+x.button.material);if(x.button.stitching)page.classList.add("rsvp-v2-stitched");if(x.effects.polish)page.classList.add("rsvp-v2-polished");if(x.visual.enabled){page.classList.add("rsvp-v2-art","rsvp-v2-art-"+x.visual.style,"rsvp-v2-font-"+x.visual.typeface,"rsvp-v2-surface-"+x.visual.surface);for(const k of ["lighting","parallax","icons","ticket","reveal"])if(x.visual[k])page.classList.add("rsvp-v2-art-"+k);const a=event.appearance_settings||{};page.style.setProperty("--rsvp-art-ink",color(a.text_color,"#24446d"));page.style.setProperty("--rsvp-art-card",color(a.card_color,"#fffdf3"));page.style.setProperty("--rsvp-art-accent",color(a.button_color,"#2c609a"));page.style.setProperty("--rsvp-art-bg",color(a.background_color,"#d7edfc"));}
  page.style.setProperty("--v2-depth",x.button.depth+"px");page.style.setProperty("--v2-radius",x.button.radius+"px");page.style.setProperty("--v2-edge",x.button.edge_color);
  const el=(tag,cls)=>{const n=document.createElement(tag);n.className=cls;return n};
  const hero=el("header","rsvp-v2-hero"),copy=el("div","rsvp-v2-hero-copy");
  const logo=card.querySelector(".public-event-logo");if(logo)hero.append(logo);
  for(const node of [...card.children]){if(node.matches(".eyebrow,h1,.date,p,.chip"))copy.append(node)}hero.append(copy);card.insertBefore(hero,root);
  const toy=x.button.material==="denim";if(toy){if(logo){const brand=el("div","rsvp-v2-monogram");logo.alt=event.title||"";brand.append(logo);card.insertBefore(brand,hero);card.classList.add("rsvp-v2-has-logo")}page.classList.add("rsvp-v2-toyroom");const decor=el("div","rsvp-v2-toys");decor.setAttribute("aria-hidden","true");for(const letter of ["A","B","C"]){const cube=el("span","rsvp-v2-cube");cube.textContent=letter;decor.append(cube)}for(const item of ["cactus","star-ball","rocket","horseshoe"]){const img=el("img","rsvp-v2-prop rsvp-v2-prop-"+item);img.fetchPriority="low";img.src="/toy-assets/"+item+".webp";img.alt="";img.decoding="async";decor.append(img)}page.append(decor);}
+ if(x.visual.enabled&&x.visual.lighting){const glow=el("div","rsvp-v2-art-glow");glow.setAttribute("aria-hidden","true");page.prepend(glow)}
  const sky=el("div","rsvp-v2-sky");sky.setAttribute("aria-hidden","true");page.prepend(sky);
  let count=0;for(const a of x.ambient)for(let i=0;i<a.count&&count<18;i++,count++){
  const p=el("span",a.type==="cloud"?"rsvp-v2-cloud":"rsvp-v2-float");
- p.textContent=a.type==="cloud"?"":({star:"✦",petal:"❀",bubble:"○"}[a.type]);
+ p.textContent=a.type==="cloud"?"":({star:"✦",petal:"❀",bubble:"○"}[a.type]);if(x.visual.enabled&&x.visual.parallax){p.classList.add(i%2?"rsvp-v2-depth-near":"rsvp-v2-depth-far")}
  for(const [k,v] of Object.entries({"--top":(8+i*21%82)+"%","--left":(8+i*31%80)+"%","--size":(a.type==="cloud"?96+i*37%52:12+i*7%15)+"px","--opacity":a.opacity*(.78+(i%3)*.10),"--duration":a.duration_seconds+i*1.8+"s","--delay":-(i+1)*a.duration_seconds/Math.max(1,a.count)+"s"}))p.style.setProperty(k,String(v));sky.append(p);
  }
  let mascot=null,timer;
@@ -76,7 +77,7 @@ export function mountExperience(root,event){
  document.addEventListener("visibilitychange",visibility);
  const observer=typeof IntersectionObserver==="function"?new IntersectionObserver(entries=>{page.classList.toggle("rsvp-v2-paused",document.hidden||!entries[0]?.isIntersecting)}):null;
  observer?.observe(page);
- mountWizard(root,event,controller,x.progress.style);
+ mountWizard(root,event,controller,x.progress.style);if(x.visual.enabled&&x.visual.icons){for(const [id,kind] of [["fa","adult"],["fc","child"]]){const button=root.querySelector("#"+id);if(button){button.textContent=button.textContent.replace(/^\s*＋\s*/,"");const icon=el("span","rsvp-v2-art-icon rsvp-v2-icon-"+kind);icon.setAttribute("aria-hidden","true");button.prepend(icon)}}}
  return controller;
 }
 

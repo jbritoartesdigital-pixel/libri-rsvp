@@ -40,7 +40,8 @@
         "volume": 0.1
       },
       "effects": {
-        "particle": "petal"
+        "particle": "petal",
+        "polish": true
       },
       "progress": {
         "style": "dots"
@@ -50,6 +51,17 @@
         "name": "Qual é o seu nome?",
         "companions": "Quem vem com você?",
         "finish": "Tudo pronto?"
+      },
+      "visual": {
+        "enabled": true,
+        "style": "romantic",
+        "typeface": "serif",
+        "surface": "pearl",
+        "lighting": true,
+        "parallax": true,
+        "icons": true,
+        "ticket": true,
+        "reveal": true
       }
     }
   },

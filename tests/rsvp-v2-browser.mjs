@@ -41,7 +41,7 @@ try{
  for(const file of ['woody-animated','woody-poster']){
  const dims=await page.evaluate(async file=>{const i=new Image();i.src='/pilot/miguel/'+file+'.webp';await i.decode();return [i.naturalWidth,i.naturalHeight]},file);assert.deepEqual(dims,[366,600]);}
  const animated=await page.request.get(base+'/pilot/miguel/woody-animated.webp');assert.ok((await animated.body()).includes(Buffer.from('ANIM')));
- assert.equal(await page.locator('.rsvp-v2-polished').count(),1);
+ assert.equal(await page.locator('.rsvp-v2-polished').count(),1);assert.equal(await page.locator('.rsvp-v2-art-playful.rsvp-v2-surface-paper').count(),1);
  await page.locator('.rsvp-v2-monogram img').evaluate(im=>im.decode());
  assert.equal(await page.locator('.rsvp-v2-monogram img').evaluate(im=>im.naturalWidth),461);
  assert.match(await panel(page).locator('[data-wizard=next]').evaluate(b=>getComputedStyle(b).borderImageSource),/button-denim\.webp/);
@@ -65,7 +65,7 @@ try{
  await panel(page).locator('[data-r=yes]').click();
  assert.equal(await panel(page).locator('[data-wizard=next]').isVisible(),false);await panel(page).locator('[data-c=no]').click();await panel(page).locator('button:not([type])').waitFor();await panel(page).locator('[data-wizard=back]').click();
  assert.match(await panel(page).locator('[data-c=yes]').evaluate(b=>getComputedStyle(b).borderImageSource),/button-leather\.webp/);
- await panel(page).locator('[data-c=yes]').click();assert.equal(await panel(page).locator('#companionChoice').isVisible(),false);assert.equal(await panel(page).locator('[data-wizard=next]').isVisible(),true);await panel(page).locator('#fc').click();
+ await panel(page).locator('[data-c=yes]').click();assert.equal(await panel(page).locator('#companionChoice').isVisible(),false);assert.equal(await panel(page).locator('#fa .rsvp-v2-art-icon').count(),1);assert.equal(await panel(page).locator('[data-wizard=next]').isVisible(),true);await panel(page).locator('#fc').click();
  await panel(page).locator('.fname').fill('Criança fictícia');await panel(page).locator('.fchildage').fill('18');await next(page);
  assert.match(await page.locator('.rsvp-v2-step-error').textContent(),/idade/i);
  await panel(page).locator('.fchildage').fill('5');await next(page);assert.match(await panel(page).locator('.rsvp-v2-review').textContent(),/Criança fictícia/);
@@ -79,6 +79,7 @@ try{
  await page.goto(base+'/frame');const frame=page.frameLocator('iframe');await frame.locator('.rsvp-v2-wizard').waitFor();
  await panel(frame).locator('#fp').fill('Recusa fictícia');await next(frame);await panel(frame).locator('[data-r=no]').click();assert.equal(await panel(frame).locator('#freeSection').count(),0);await submit(frame);await frame.locator('#publicFlow .success').waitFor();assert.equal(payloads[2].response_status,'no');assert.deepEqual(payloads[2].members,[]);
  waitlist=true;event.max_people_per_rsvp=1;await open();await panel(page).locator('#fp').fill('Individual fictício');await next(page);await panel(page).locator('[data-r=yes]').click();await submit(page);await page.getByText('Lista de espera',{exact:true}).waitFor();assert.equal(payloads[3].members.length,1);
+ for(const slug of ['piloto-classico','piloto-cinematografico']){const variant=JSON.parse(readFileSync('examples/'+slug+'.json','utf8'));event.appearance_settings=variant.appearance_settings;event.appearance_settings.logo_url='/preview-monogram.svg';await open();assert.equal(await page.locator('.rsvp-v2-art-'+variant.appearance_settings.experience.visual.style).count(),1);await page.screenshot({path:artifact+'/'+slug+'.png',animations:'disabled'});}
  event.appearance_settings.experience.enabled=false;await page.goto(base+'/e/teste');await page.locator('#frf').waitFor();assert.equal(await page.locator('.rsvp-v2-wizard').count(),0);assert.deepEqual(errors,[]);
  console.log('RSVP V2: public renderer, mobile, iframe, validation, retry, waitlist, legacy passed');
  await ctx.close();
