@@ -333,3 +333,6 @@
 .rsvp-v2-toyroom .public-card.rsvp-v2-has-logo.rsvp-v2-has-mascot .rsvp-v2-hero.has-mascot{right:calc(-1 * var(--side-lane) - 1px)}
 .rsvp-v2-toyroom[data-rsvp-step="0"] #publicFlow{min-height:264px}
 @media(max-width:360px){.rsvp-v2-toyroom[data-rsvp-step="0"] #publicFlow{min-height:252px}}
+
+/* Visual revision 14 — one extra pixel toward the right edge. */
+.rsvp-v2-toyroom .public-card.rsvp-v2-has-logo.rsvp-v2-has-mascot .rsvp-v2-hero.has-mascot{right:calc(-1 * var(--side-lane) - 2px)}

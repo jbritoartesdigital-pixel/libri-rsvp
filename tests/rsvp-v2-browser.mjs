@@ -12,7 +12,7 @@ const mime={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=u
 const server=createServer(async(req,res)=>{
  const p=new URL(req.url,'http://localhost').pathname;
  const send=(status,body,ct='application/json; charset=utf-8')=>{res.writeHead(status,{'content-type':ct,'cache-control':'no-store'});res.end(body)};
- if(p==='/api/public/events/teste')return send(200,JSON.stringify({event}));
+ if(p==='/api/public/events/teste'||p==='/api/public/events/piloto-infantil')return send(200,JSON.stringify({event}));
  if(p==='/api/public/events/teste/rsvp'&&req.method==='POST'){
   let body='';for await(const chunk of req)body+=chunk;payloads.push(JSON.parse(body));
   if(failNext){failNext=false;return send(503,JSON.stringify({error:'Falha fictícia'}))}
@@ -53,7 +53,7 @@ try{
  }
  assert.equal(await page.locator('.rsvp-v2-hat').count(),0);
  const mascot=await page.locator('.rsvp-v2-mascot-animated').boundingBox();assert.ok(mascot&&mascot.width>=90&&mascot.height>=145&&mascot.x+mascot.width<=391);
- const formBox=await page.locator('#publicFlow').boundingBox();assert.ok(formBox&&formBox.width>=245&&formBox.height>=264&&formBox.height<304);assert.ok(Math.abs(mascot.x-(formBox.x+formBox.width)+13)<=2);
+ const formBox=await page.locator('#publicFlow').boundingBox();assert.ok(formBox&&formBox.width>=245&&formBox.height>=264&&formBox.height<304);assert.ok(Math.abs(mascot.x-(formBox.x+formBox.width)+12)<=2);
  await page.screenshot({path:artifact+'/01-entrada.png',animations:'disabled'});
  assert.equal(await panel(page).locator('#fp').isVisible(),true);await next(page);
  assert.match(await page.locator('.rsvp-v2-step-error').textContent(),/nome/i);
@@ -73,6 +73,7 @@ try{
  assert.equal(payloads.length,2);assert.equal(payloads[0].creation_request_id,payloads[1].creation_request_id);assert.equal(payloads[1].members.length,2);assert.equal(String(payloads[1].members[1].child_age),'5');
  assert.match(await page.locator('#successCalendar').evaluate(b=>getComputedStyle(b).borderImageSource),/button-wood\.webp/);
  await page.screenshot({path:artifact+'/03-confirmado.png',animations:'disabled'});
+ await page.goto(base+'/convite-miguel.html');await page.locator('#openRsvp').click();const modalFrame=page.frameLocator('#rsvpFrame');await modalFrame.locator('.rsvp-v2-wizard').waitFor();assert.equal(await page.locator('#modalRsvp').isVisible(),true);assert.equal(await page.locator('#rsvpFrame').getAttribute('src'),'/e/piloto-infantil?embed=1&rev=14');await page.screenshot({path:artifact+'/04-modal.png',animations:'disabled'});await page.locator('#closeRsvp').click();assert.equal(await page.locator('#modalRsvp').isVisible(),false);assert.equal(await page.locator('#rsvpFrame').getAttribute('src'),null);
  await page.goto(base+'/frame');const frame=page.frameLocator('iframe');await frame.locator('.rsvp-v2-wizard').waitFor();
  await panel(frame).locator('#fp').fill('Recusa fictícia');await next(frame);await panel(frame).locator('[data-r=no]').click();assert.equal(await panel(frame).locator('#freeSection').count(),0);await submit(frame);await frame.locator('#publicFlow .success').waitFor();assert.equal(payloads[2].response_status,'no');assert.deepEqual(payloads[2].members,[]);
  waitlist=true;event.max_people_per_rsvp=1;await open();await panel(page).locator('#fp').fill('Individual fictício');await next(page);await panel(page).locator('[data-r=yes]').click();await submit(page);await page.getByText('Lista de espera',{exact:true}).waitFor();assert.equal(payloads[3].members.length,1);
