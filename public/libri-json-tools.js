@@ -1,3 +1,5 @@
+import {normalizeExperience} from "./rsvp-experience.js?v=20261214-integracao";
+import {prepareTheme,assetNames,visualPatch} from "./rsvp-theme.js";
 const SCHEMA_VERSION=1;
 const CURRENT_EVENT_KEY="libri_rsvp_current_event_id";
 const ALLOWED_TOP_LEVEL=new Set([
@@ -79,7 +81,7 @@ function sanitizeConfig(raw){
     throw new Error("O JSON precisa ser um objeto de configuração.");
   }
 
-  if(raw.schema_version!==undefined&&Number(raw.schema_version)!==SCHEMA_VERSION){
+  if(raw.schema_version!==undefined&&![1,2].includes(Number(raw.schema_version))){
     throw new Error(`Versão de configuração incompatível. Esperado: ${SCHEMA_VERSION}.`);
   }
 
@@ -218,48 +220,46 @@ function mergeForPatch(current,incoming){
         ...(current[key]||{}),
         ...(incoming[key]||{})
       };
+      if(key==="appearance_settings" && incoming[key]?.experience && typeof incoming[key].experience==="object" && !Array.isArray(incoming[key].experience)){
+        const before=current[key]?.experience||{},after=incoming[key].experience;
+        const merged={...before,...after};
+        for(const field of ["button","mascot","sound","effects","progress","texts"]){
+          if(after[field] && typeof after[field]==="object" && !Array.isArray(after[field]))merged[field]={...(before[field]||{}),...after[field]};
+        }
+        patch[key].experience=merged;
+      }
     }
   }
 
   return patch;
 }
 
-async function applyImport(config,targetEventId=null){
-  const clean=sanitizeConfig(config);
-
-  if(targetEventId){
-    const info=await getEventInfo(targetEventId);
-    const patch=mergeForPatch(info.event,clean);
-
-    const result=await libriApi(
-      `/api/admin/events/${encodeURIComponent(targetEventId)}`,
-      {
-        method:"PATCH",
-        body:JSON.stringify(patch)
-      }
-    );
-
-    return{
-      mode:"update",
-      event:result.event
-    };
-  }
-
-  if(!String(clean.title||"").trim()){
-    throw new Error("Para criar um evento novo, o JSON precisa conter o campo title.");
-  }
-
-  const result=await libriApi("/api/admin/events",{
-    method:"POST",
-    body:JSON.stringify(clean)
-  });
-
-  return{
-    mode:"create",
-    event:result.event
-  };
+async function uploadAssets(id,files){
+ const base="/api/admin/events/"+encodeURIComponent(id)+"/media";let media=(await libriApi(base)).media||[];
+ for(const file of files){if(media.some(m=>m.original_name===file.name&&!m.deleted_at))throw Error("Arquivo já existe: "+file.name+" (use o arquivo existente ou renomeie).");const fd=new FormData();fd.append("file",file);fd.append("kind","other");await libriApi(base,{method:"POST",body:fd});media=(await libriApi(base)).media||[]}
+ return media;
 }
-
+const newDefaults=raw=>{const clean=sanitizeConfig(raw),a=clean.appearance_settings||{};return {...clean,appearance_settings:{...a,experience:{...(a.experience||{}),version:2,enabled:clean.rsvp_mode!=="list"}}}};
+async function applyImport(config,targetEventId=null,files=[]){
+ const clean=sanitizeConfig(config);
+ if(targetEventId){
+  const current=(await getEventInfo(targetEventId)).event;if(current.rsvp_mode!=="free")throw Error("A versão V2 está disponível apenas para RSVP Livre. A lista existente não será alterada.");
+  const media=await uploadAssets(targetEventId,files),r=prepareTheme(clean,media,normalizeExperience);
+  const result=await libriApi("/api/admin/events/"+encodeURIComponent(targetEventId),{method:"PATCH",body:JSON.stringify(visualPatch(current,r.experience))});
+  return {mode:"update",event:result.event};
+ }
+ if(!String(clean.title||"").trim())throw Error("Para criar um evento novo, informe o campo title.");
+ if(clean.rsvp_mode==="list"){if(files.length||assetNames(clean).length)throw Error("Lista fechada continua usando o fluxo original de mídia.");const result=await libriApi("/api/admin/events",{method:"POST",body:JSON.stringify(clean)});return {mode:"create",event:result.event}}
+ const base=newDefaults(clean);
+ // Create with V2 disabled until its files and configuration are ready.
+ const safe={...base,appearance_settings:{...(base.appearance_settings||{}),experience:{version:2,enabled:false}}};
+ for(const key of ["background_image_url","background_video_url"])if(typeof safe[key]==="string"&&safe[key].startsWith("asset:"))delete safe[key];
+ for(const key of ["logo_url","cover_url"])if(typeof safe.appearance_settings[key]==="string"&&safe.appearance_settings[key].startsWith("asset:"))delete safe.appearance_settings[key];
+ if(clean.background_type==="image"&&!safe.background_image_url||clean.background_type==="video"&&!safe.background_video_url)safe.background_type="none";
+ const created=await libriApi("/api/admin/events",{method:"POST",body:JSON.stringify(safe)});
+ const id=created.event.id;
+ try{const media=await uploadAssets(id,files),r=prepareTheme(base,media,normalizeExperience);const result=await libriApi("/api/admin/events/"+encodeURIComponent(id),{method:"PATCH",body:JSON.stringify(visualPatch(created.event,r.experience))});return {mode:"create",event:result.event}}catch(e){sessionStorage.setItem(CURRENT_EVENT_KEY,id);throw Error("Evento criado, mas V2 não ativado. Abra o evento e use Importar JSON para concluir: "+e.message)}
+}
 function importModal(targetEventId=null){
   let parsed=null;
   let current=null;
@@ -281,6 +281,7 @@ function importModal(targetEventId=null){
           >
         </div>
 
+        <div class="field"><label>Arquivos do evento (opcional)</label><input id="libriJsonAssets" type="file" multiple accept="image/png,image/jpeg,image/webp,image/avif,video/mp4,video/webm"><small>Use asset:nome.webp no JSON. Arquivos com os mesmos nomes serão associados automaticamente.</small></div>
         <div class="field">
           <label>Ou cole o JSON</label>
           <textarea
@@ -306,7 +307,7 @@ function importModal(targetEventId=null){
     `,
 
     targetEventId
-      ?"Só os campos presentes no arquivo serão alterados. IDs, slug, convidados e respostas não são importados."
+      ?"Apenas a apresentação V2 será alterada. Dados, regras, convidados e respostas ficam intactos."
       :"O evento será criado sem convidados. IDs, slug e link privado serão gerados pelo próprio RSVP."
   );
 
@@ -314,6 +315,8 @@ function importModal(targetEventId=null){
   const text=modal.querySelector("#libriJsonText");
   const preview=modal.querySelector("#libriJsonPreview");
   const review=modal.querySelector("#libriJsonReview");
+  const assets=modal.querySelector("#libriJsonAssets");
+  const invalidate=()=>{parsed=null;preview.innerHTML="";};text.oninput=invalidate;assets.onchange=invalidate;
 
   file.onchange=async()=>{
     const selected=file.files?.[0];
@@ -332,10 +335,14 @@ function importModal(targetEventId=null){
       parsed=JSON.parse(text.value.trim());
 
       const clean=sanitizeConfig(parsed);
-
-      if(targetEventId){
-        current=(await getEventInfo(targetEventId)).event;
-      }
+      const chosen=[...assets.files],names=new Set(chosen.map(f=>f.name));if(names.size!==chosen.length)throw Error("Há arquivos com nomes duplicados.");
+      let existing=[];
+      if(targetEventId){current=(await getEventInfo(targetEventId)).event;if(current.rsvp_mode!=="free")throw Error("A lista fechada permanece na versão original.");existing=(await libriApi("/api/admin/events/"+encodeURIComponent(targetEventId)+"/media")).media||[];}
+      for(const name of assetNames(clean))if(!names.has(name)&&!existing.some(m=>m.original_name===name&&!m.deleted_at))throw Error("Arquivo faltante: "+name);
+      const mock=existing.concat(chosen.map((f,i)=>({original_name:f.name,public_url:"https://midia.libriconvites.com.br/rsvp/preview/other/"+i+"."+f.name.split(".").pop()})));
+      const r=clean.rsvp_mode==="list"&&!targetEventId?null:prepareTheme(clean,mock,normalizeExperience);
+      for(const src of r?.assets||[])if(src.startsWith("/")){const res=await fetch(src,{method:"HEAD"});if(!res.ok||!(res.headers.get("content-type")||"").startsWith("image/"))throw Error("Recurso da biblioteca inexistente: "+src);}
+      const reviewConfig=targetEventId?{appearance_settings:clean.appearance_settings,public_texts:clean.public_texts}:clean;
 
       preview.innerHTML=`
         <section
@@ -345,7 +352,8 @@ function importModal(targetEventId=null){
 
           <h3>Revisão</h3>
 
-          ${summaryHtml(clean,current)}
+          ${summaryHtml(reviewConfig,current)}
+          ${r?.warnings.length?`<p class="subtle">${escapeHtml(r.warnings.join(" • "))}</p>`:""}
 
           <div
             class="notice"
@@ -358,7 +366,7 @@ function importModal(targetEventId=null){
             <span>
               ${
                 targetEventId
-                  ?"Campos não enviados serão preservados."
+                  ?"Somente a experiência visual será salva; nenhuma regra de confirmação será importada."
                   :"O backend criará ID, slug e link privado automaticamente."
               }
             </span>
@@ -381,7 +389,8 @@ function importModal(targetEventId=null){
         button.disabled=true;
 
         try{
-          const result=await applyImport(parsed,targetEventId);
+          if(!parsed)throw Error("Revise o JSON novamente.");
+          const result=await applyImport(parsed,targetEventId,[...assets.files]);
 
           if(result.event?.id){
             sessionStorage.setItem(
@@ -541,6 +550,7 @@ function observeUi(){
   schedule();
 }
 
+document.addEventListener("libri:import-rsvp-json",e=>{if(e.detail?.eventId)importModal(e.detail.eventId)});
 rememberEventClicks();
 
 if(document.readyState==="loading"){

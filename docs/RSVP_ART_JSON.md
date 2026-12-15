@@ -1,0 +1,11 @@
+# Recursos independentes do RSVP V2 (R19, piloto)
+O evento usa `appearance_settings.experience.art`, com `enabled: true`. Não há seletor de estilo. O material dos botões não seleciona o cenário quando art está habilitado. `compatibility_toyroom: true` existe apenas para preservar a composição já homologada de Miguel; novos eventos devem usar camadas independentes. O layout antigo continua compatível quando art está ausente.
+- layers: até 16 imagens, src / poster, plane background/behind/front, mobile/desktop com x,y,width,height em porcentagem, opacity, steps (0 nome, 1 presença, 2 acompanhantes, 3 revisão, done/confirmed/declined), entry, idle e reactions (advance, yes, no, companion_yes, companion_no, success, decline). Âncoras centradas, limitadas ao espaço. Fundo relativo à janela, atrás/frente relativo ao card completo.
+- buttons: next, yes, no, companion_yes, companion_no, submit, calendar, adult, child, back. Cada imagem pode usar src, slice (recorte 9-slice em px), edge (espessura em px), color (hex). Textos continuam dinâmicos e acessíveis.
+- frame: src, slice, edge, sobreposição não interativa que preserva tamanho do formulário.
+- progress: src/current_src/complete_src, size.
+- entry: monogram/card. Objetos de animação: type none/fade/rise/pop/sway/float/pulse, duration e delay em ms. Respeita movimento reduzido.
+- final: badge/decline_badge, badge_size, badge_entry, particle, particle_count e particle_radius. Textos continuam em public_texts e não substituem o status real.
+- imagens: arquivos locais dos diretórios autorizados ou HTTPS no domínio de mídia Libri. Sem HTML, JS ou CSS arbitrário. Limites de quantidade, posição e duração.
+- validação antes da publicação: `node scripts/validate-rsvp-art.mjs examples/rsvp-v2-brinquedos.json`. Erros invalidam, avisos de borda são reportados, posições são limitadas. Valida existência dos arquivos locais e disponibilidade remota. A validação geométrica não substitui a revisão visual de sobreposição, contraste ou transparência.
+O JSON do Miguel reaproveita os ativos existentes; não foram criados novos temas. A integração ao painel e migração da composição antiga para camadas genéricas ainda são etapas separadas, antes da produção.

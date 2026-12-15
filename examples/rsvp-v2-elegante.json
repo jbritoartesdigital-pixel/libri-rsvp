@@ -1,0 +1,74 @@
+{
+  "appearance_settings": {
+    "background_color": "#F4E7EA",
+    "card_color": "#FFFAF7",
+    "text_color": "#654456",
+    "muted_color": "#806779",
+    "button_color": "#925A78",
+    "button_text_color": "#FFFFFF",
+    "card_style": "solid",
+    "card_width": "medium",
+    "card_radius": 24,
+    "experience": {
+      "version": 2,
+      "enabled": true,
+      "button": {
+        "material": "crystal",
+        "stitching": false,
+        "depth": 5,
+        "radius": 16,
+        "edge_color": "#663D54"
+      },
+      "ambient": [
+        {
+          "type": "petal",
+          "count": 12,
+          "duration_seconds": 14,
+          "opacity": 0.48
+        }
+      ],
+      "mascot": {
+        "enabled": false,
+        "source": "",
+        "poster": "",
+        "size": 112,
+        "reaction": "bounce"
+      },
+      "sound": {
+        "enabled": true,
+        "click": "chime",
+        "volume": 0.1
+      },
+      "effects": {
+        "particle": "petal",
+        "polish": true
+      },
+      "progress": {
+        "style": "dots"
+      },
+      "texts": {
+        "attendance": "Você vem celebrar?",
+        "name": "Qual é o seu nome?",
+        "companions": "Quem vem com você?",
+        "finish": "Tudo pronto?"
+      },
+      "visual": {
+        "enabled": true,
+        "typeface": "serif",
+        "surface": "pearl",
+        "lighting": true,
+        "parallax": true,
+        "icons": true,
+        "ticket": true,
+        "reveal": true,
+        "glow_color": "#ffffff"
+      }
+    }
+  },
+  "public_texts": {
+    "yes_button": "Sim, estarei presente!",
+    "no_button": "Não poderei comparecer",
+    "success_title": "Presença confirmada!",
+    "success_message": "Será uma alegria celebrar com você!"
+  }
+}

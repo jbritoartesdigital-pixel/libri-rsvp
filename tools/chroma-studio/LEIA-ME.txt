@@ -1,0 +1,18 @@
+LIBRI CHROMA STUDIO | versão inicial para teste
+
+1. Extraia os arquivos em uma pasta do Windows.
+2. Tenha Python 3.10+ com Tkinter, Pillow e FFmpeg com libwebp_anim.
+   Se faltar Pillow: python -m pip install Pillow
+   Pode copiar ffmpeg.exe compatível do Optimizer para esta pasta ou usar o PATH.
+3. Abra abrir_chroma.cmd.
+4. Escolha vídeo, pasta, cor verde/azul, tolerância e suavização.
+5. Prévia animada mostra os primeiros 3 segundos em loop.
+6. Recorte automático retira espaço vazio usando a mesma área em todos os quadros.
+7. Remover fundo gera nome-transparente.webp e nome-poster.png.
+8. No RSVP V2, selecione o WebP e opcionalmente o PNG de segurança.
+
+Processamento local; não substitui original nem saídas existentes.
+Sugestão: 400 px e 15 FPS; se ultrapassar 10 MB, reduza tamanho/FPS.
+Executável opcional: instale PyInstaller e Pillow no Windows, depois execute gerar_exe.cmd.
+O FFmpeg continua sendo necessário; o EXE ainda não foi construído ou validado no Windows.
+Testado no Linux: conversão verde/azul, 12 quadros, transparência, recorte estável, prévia animada, poster, proteção de arquivos; interface Tkinter exercitada em Xvfb.

@@ -1,0 +1,42 @@
+name: Homologação integração RSVP V2 (sem publicar)
+on:
+  push:
+    branches: ['feat/rsvp-v2-experiencia']
+    paths: ['.github/workflows/rsvp-v2-homologacao.yml']
+permissions:
+  contents: read
+concurrency:
+  group: rsvp-v2-homologacao
+  cancel-in-progress: true
+jobs:
+  rsvp:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Dependências e testes existentes
+        run: |
+          npm install --no-audit --no-fund
+          npm run vendor:pdf
+          npm run check
+          npm test
+          node --check public/rsvp-experience.js
+          node --check public/libri-json-tools.js
+          node scripts/validate-rsvp-art.mjs examples/rsvp-v2-brinquedos.json
+      - name: Navegação com dados fictícios
+        run: |
+          npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.58.2
+          node tests/rsvp-v2-browser.mjs
+          node tests/etapa2-browser.mjs
+      - name: Pacote Cloudflare sem publicar
+        run: npx wrangler deploy --dry-run --outdir /tmp/libri-rsvp-v2-release
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: rsvp-v2-diagnostico
+          path: .artifacts/
+          if-no-files-found: ignore
+          retention-days: 5

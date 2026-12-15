@@ -1,0 +1,141 @@
+{
+  "appearance_settings": {
+    "background_color": "#D7EDFC",
+    "card_color": "#FFFDF3",
+    "text_color": "#24446d",
+    "muted_color": "#516A82",
+    "button_color": "#2c609a",
+    "button_text_color": "#FFFFFF",
+    "card_style": "solid",
+    "card_width": "medium",
+    "card_radius": 24,
+    "experience": {
+      "version": 2,
+      "enabled": true,
+      "button": {
+        "material": "denim",
+        "stitching": true,
+        "depth": 5,
+        "radius": 16,
+        "edge_color": "#244365"
+      },
+      "ambient": [
+        {
+          "type": "cloud",
+          "count": 5,
+          "duration_seconds": 22,
+          "opacity": 0.8
+        },
+        {
+          "type": "star",
+          "count": 5,
+          "duration_seconds": 16,
+          "opacity": 0.5
+        }
+      ],
+      "mascot": {
+        "enabled": false,
+        "source": "",
+        "poster": "",
+        "size": 112,
+        "reaction": "bounce"
+      },
+      "sound": {
+        "enabled": true,
+        "click": "toy_click",
+        "volume": 0.1
+      },
+      "effects": {
+        "particle": "star",
+        "polish": true
+      },
+      "progress": {
+        "style": "stars"
+      },
+      "texts": {
+        "attendance": "Você vem nessa aventura?",
+        "name": "Qual é o seu nome?",
+        "companions": "Vai levar alguém?",
+        "finish": "Quer deixar um recadinho?"
+      },
+      "visual": {
+        "enabled": true,
+        "typeface": "rounded",
+        "surface": "paper",
+        "lighting": true,
+        "parallax": true,
+        "icons": true,
+        "ticket": true,
+        "reveal": true,
+        "glow_color": "#ffffff"
+      },
+      "art": {
+        "enabled": true,
+        "compatibility_toyroom": true,
+        "layers": [],
+        "buttons": {
+          "next": {
+            "src": "/toy-assets/ui/button-denim.webp"
+          },
+          "yes": {
+            "src": "/toy-assets/ui/button-red.webp"
+          },
+          "no": {
+            "src": "/toy-assets/ui/button-wood.webp",
+            "color": "#39240e"
+          },
+          "companion_yes": {
+            "src": "/toy-assets/ui/button-leather.webp"
+          },
+          "companion_no": {
+            "src": "/toy-assets/ui/button-wood.webp",
+            "color": "#39240e"
+          },
+          "submit": {
+            "src": "/toy-assets/ui/button-red.webp"
+          },
+          "calendar": {
+            "src": "/toy-assets/ui/button-wood.webp",
+            "color": "#39240e"
+          }
+        },
+        "progress": {
+          "src": "/toy-assets/ui/sheriff-badge.webp",
+          "size": 19
+        },
+        "entry": {
+          "monogram": {
+            "type": "fade",
+            "duration": 350
+          },
+          "card": {
+            "type": "fade",
+            "duration": 280
+          }
+        },
+        "final": {
+          "badge": "/toy-assets/ui/sheriff-badge.webp",
+          "badge_size": 88,
+          "badge_entry": {
+            "type": "pop",
+            "duration": 650
+          },
+          "particle": "/toy-assets/sparkle.webp",
+          "particle_count": 12,
+          "particle_radius": 65
+        }
+      }
+    }
+  },
+  "public_texts": {
+    "yes_button": "Eu vou!",
+    "no_button": "Não vou conseguir ir",
+    "success_title": "Presença confirmada!",
+    "success_message": "Até a festa! ⭐",
+    "message_label": "Mensagem (opcional)",
+    "message_placeholder": "Escreva aqui, se quiser...",
+    "decline_hint": "",
+    "decline_title": "Resposta registrada",
+    "decline_message": "Obrigada por avisar!"
+  }
+}
