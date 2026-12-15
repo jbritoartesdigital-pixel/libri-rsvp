@@ -24,12 +24,12 @@ export function mountExperience(root,event){
  const hero=el("header","rsvp-v2-hero"),copy=el("div","rsvp-v2-hero-copy");
  const logo=card.querySelector(".public-event-logo");if(logo)hero.append(logo);
  for(const node of [...card.children]){if(node.matches(".eyebrow,h1,.date,p,.chip"))copy.append(node)}hero.append(copy);card.insertBefore(hero,root);
- const toy=x.button.material==="denim";if(toy){page.classList.add("rsvp-v2-toyroom");const decor=el("div","rsvp-v2-toys");decor.setAttribute("aria-hidden","true");for(const letter of ["A","B","C"]){const cube=el("span","rsvp-v2-cube");cube.textContent=letter;decor.append(cube)}page.append(decor);const badge=el("span","rsvp-v2-sheriff");badge.setAttribute("aria-hidden","true");badge.textContent="★";card.insertBefore(badge,root)}
+ const toy=x.button.material==="denim";if(toy){page.classList.add("rsvp-v2-toyroom");const decor=el("div","rsvp-v2-toys");decor.setAttribute("aria-hidden","true");for(const letter of ["A","B","C"]){const cube=el("span","rsvp-v2-cube");cube.textContent=letter;decor.append(cube)}for(const item of ["cactus","star-ball","rocket","horseshoe"]){const img=el("img","rsvp-v2-prop rsvp-v2-prop-"+item);img.src="/toy-assets/"+item+".webp";img.alt="";img.decoding="async";decor.append(img)}page.append(decor);const hat=el("img","rsvp-v2-hat");hat.src="/toy-assets/cowboy-hat.webp";hat.alt="";hat.setAttribute("aria-hidden","true");card.insertBefore(hat,root);const badge=el("span","rsvp-v2-sheriff");badge.setAttribute("aria-hidden","true");badge.textContent="★";card.insertBefore(badge,root)}
  const sky=el("div","rsvp-v2-sky");sky.setAttribute("aria-hidden","true");page.prepend(sky);
  let count=0;for(const a of x.ambient)for(let i=0;i<a.count&&count<18;i++,count++){
  const p=el("span",a.type==="cloud"?"rsvp-v2-cloud":"rsvp-v2-float");
  p.textContent=a.type==="cloud"?"":({star:"✦",petal:"❀",bubble:"○"}[a.type]);
- for(const [k,v] of Object.entries({"--top":(8+i*21%82)+"%","--left":(8+i*31%80)+"%","--size":(a.type==="cloud"?112+i*43%110:10+i*7%14)+"px","--opacity":a.opacity*(.78+(i%3)*.10),"--duration":a.duration_seconds+i*1.8+"s","--delay":-(i+1)*a.duration_seconds/Math.max(1,a.count)+"s"}))p.style.setProperty(k,String(v));sky.append(p);
+ for(const [k,v] of Object.entries({"--top":(8+i*21%82)+"%","--left":(8+i*31%80)+"%","--size":(a.type==="cloud"?96+i*37%52:12+i*7%15)+"px","--opacity":a.opacity*(.78+(i%3)*.10),"--duration":a.duration_seconds+i*1.8+"s","--delay":-(i+1)*a.duration_seconds/Math.max(1,a.count)+"s"}))p.style.setProperty(k,String(v));sky.append(p);
  }
  let mascot=null,timer;
  if(x.mascot.enabled&&(x.mascot.source||x.mascot.poster)){

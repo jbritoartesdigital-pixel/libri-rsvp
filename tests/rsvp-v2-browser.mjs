@@ -37,9 +37,12 @@ try{
  async function open(){await page.goto(base+'/e/teste');await page.locator('.rsvp-v2-wizard').waitFor()}
  await open();
  assert.equal(await page.locator('.rsvp-v2-sound').count(),0);
- for(const name of ['cloud-01','cloud-02','sheriff-star','block-a','block-b','block-c','sparkle']){
+ for(const name of ["block-a","block-b","block-c","cactus","cloud-01","cloud-02","cowboy-hat","horseshoe","rocket","sheriff-star","sparkle","star-ball"]){
  const response=await page.request.get(base+'/toy-assets/'+name+'.webp');assert.equal(response.status(),200);assert.equal((await response.body()).subarray(8,12).toString(),'WEBP');
+ const dims=await page.evaluate(async name=>{const im=new Image();im.src='/toy-assets/'+name+'.webp';await im.decode();return [im.naturalWidth,im.naturalHeight]},name);
+ assert.ok(dims[0]>=220&&dims[1]>=170,'Original-resolution asset '+name+': '+dims.join('x'));
  }
+ assert.equal(await page.locator('.rsvp-v2-hat').count(),1);
  await page.screenshot({path:artifact+'/01-entrada.png',animations:'disabled'});
  assert.equal(await panel(page).locator('#fp').isVisible(),true);await next(page);
  assert.match(await page.locator('.rsvp-v2-step-error').textContent(),/nome/i);
