@@ -63,11 +63,12 @@ try{
  assert.match(await panel(page).locator('[data-r=yes]').evaluate(b=>getComputedStyle(b).borderImageSource),/button-red\.webp/);
  assert.match(await panel(page).locator('[data-r=no]').evaluate(b=>getComputedStyle(b).borderImageSource),/button-wood\.webp/);
  await panel(page).locator('[data-r=yes]').click();
+ assert.equal(await panel(page).locator('[data-wizard=next]').isVisible(),false);await panel(page).locator('[data-c=no]').click();await panel(page).locator('button:not([type])').waitFor();await panel(page).locator('[data-wizard=back]').click();
  assert.match(await panel(page).locator('[data-c=yes]').evaluate(b=>getComputedStyle(b).borderImageSource),/button-leather\.webp/);
- await panel(page).locator('[data-c=yes]').click();await panel(page).locator('#fc').click();
+ await panel(page).locator('[data-c=yes]').click();assert.equal(await panel(page).locator('#companionChoice').isVisible(),false);assert.equal(await panel(page).locator('[data-wizard=next]').isVisible(),true);await panel(page).locator('#fc').click();
  await panel(page).locator('.fname').fill('Criança fictícia');await panel(page).locator('.fchildage').fill('18');await next(page);
  assert.match(await page.locator('.rsvp-v2-step-error').textContent(),/idade/i);
- await panel(page).locator('.fchildage').fill('5');await next(page);
+ await panel(page).locator('.fchildage').fill('5');await next(page);assert.match(await panel(page).locator('.rsvp-v2-review').textContent(),/Criança fictícia/);
  await page.screenshot({path:artifact+'/02-finalizar.png',animations:'disabled'});
  failNext=true;await submit(page);await page.waitForFunction(()=>document.querySelector('#frf')?.dataset.sending!=='1');
  assert.equal(payloads.length,1);await submit(page);await page.locator('#publicFlow .success').waitFor();

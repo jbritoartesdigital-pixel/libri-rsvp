@@ -22,7 +22,7 @@
       "ambient": [
         {
           "type": "cloud",
-          "count": 8,
+          "count": 5,
           "duration_seconds": 22,
           "opacity": 0.8
         },

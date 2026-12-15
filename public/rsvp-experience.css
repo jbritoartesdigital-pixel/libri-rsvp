@@ -360,3 +360,25 @@
 .rsvp-v2-polished.rsvp-v2-editing.public-page{scroll-padding-block:16px 75px}
 @media(max-height:520px){.rsvp-v2-polished.rsvp-v2-editing.public-page{padding-top:8px;padding-bottom:24px;align-items:start;overflow-y:auto}.rsvp-v2-polished.rsvp-v2-editing .rsvp-v2-toys{visibility:hidden}}
 @media(prefers-reduced-motion:reduce){.rsvp-v2-polished :is(.rsvp-v2-cloud,.rsvp-v2-prop,.rsvp-v2-earned,.success .bubble,.rsvp-v2-spark){animation:none!important}.rsvp-v2-polished #publicFlow :is(input,textarea,button){transition:none!important}}
+
+/* Visual revision 16 — interaction-first refinement for every V2 wizard. */
+.rsvp-v2 #publicFlow [hidden]{display:none!important}
+.rsvp-v2[data-rsvp-step="1"] #publicFlow,.rsvp-v2[data-rsvp-step="2"] #publicFlow,.rsvp-v2[data-rsvp-step="3"] #publicFlow{min-height:0}
+.rsvp-v2 #publicFlow .rsvp-v2-back{min-height:44px;display:block;margin-inline:auto}
+.rsvp-v2 #publicFlow .rsvp-v2-return{margin-top:8px}
+.rsvp-v2 .rsvp-v2-progress .current{opacity:1;outline:1px solid currentColor;outline-offset:2px;border-radius:50%}
+.rsvp-v2-toyroom .rsvp-v2-progress .current{opacity:.85;filter:grayscale(.28);outline-color:#bd943e}
+.rsvp-v2 #publicFlow #freeMembers{counter-reset:rsvp-companion}
+.rsvp-v2 #publicFlow .member-editor-row{counter-increment:rsvp-companion}
+.rsvp-v2 #publicFlow .member-editor-row .member-type-badge::before{content:counter(rsvp-companion) ". ";font-variant-numeric:tabular-nums}
+.rsvp-v2 #publicFlow .member-editor-row .rm{min-width:44px;min-height:44px}
+.rsvp-v2 #publicFlow form[aria-busy="true"] button:disabled{cursor:wait}
+.rsvp-v2 #publicFlow form[aria-busy="true"] .rsvp-v2-panel:not([hidden]) button:not([type]){opacity:.8}
+.rsvp-v2[data-rsvp-companions="editor"] #companionSection>div:first-child>h3{display:none}
+.rsvp-v2 .rsvp-v2-review{position:relative;padding:10px 12px;margin:10px 0 14px;border:1px solid #a7a29b66;border-radius:12px;text-align:left;font-size:13px;overflow-wrap:anywhere}
+.rsvp-v2 .rsvp-v2-review strong{display:block;padding-right:60px}
+.rsvp-v2 .rsvp-v2-review-names{margin-top:4px}
+.rsvp-v2 .rsvp-v2-review-edit{position:absolute;right:5px;top:2px;background:none;border:0;color:inherit;text-decoration:underline;font:inherit;min-height:44px;padding:5px}
+.rsvp-v2 #publicFlow button:focus-visible{outline:2px solid var(--event-primary,#285f95);outline-offset:3px}
+.rsvp-v2-polished.rsvp-v2-toyroom .rsvp-v2-sky .rsvp-v2-cloud{width:calc(var(--size)*.82);height:calc(var(--size)*.55);opacity:calc(var(--opacity)*.76)}
+.rsvp-v2-polished.rsvp-v2-toyroom #publicFlow .rsvp-v2-panel .choice button:is([data-r="no"],[data-c="no"]),.rsvp-v2-polished.rsvp-v2-toyroom #publicFlow #successCalendar{color:#39240e!important;text-shadow:0 1px 0 #fff4cf!important}
