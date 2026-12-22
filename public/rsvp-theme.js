@@ -1,5 +1,6 @@
 // V2 visual override: never changes event rules or original appearance.
 import {validateArt,artAsset} from "./rsvp-art-config.js";
+import {RSVP_V2_GLOBAL_ENABLED} from "./rsvp-flags.js";
 const obj=v=>v&&typeof v==="object"&&!Array.isArray(v)?v:{};
 const colors=["background_color","card_color","text_color","muted_color","button_color","button_text_color","overlay_color"];
 const numbers={overlay_opacity:[0,.9],card_opacity:[.45,1],card_blur:[0,30],card_radius:[8,44]};
@@ -18,6 +19,7 @@ export function normalizeTheme(value){
  return {appearance_settings,public_texts,...(bg==="none"||bg==="image"&&background_image_url||bg==="video"&&background_video_url?{background_type:bg}:{}),...(background_image_url?{background_image_url}:{}),...(background_video_url?{background_video_url}:{})};
 }
 export function applyRsvpTheme(event){
+ if(!RSVP_V2_GLOBAL_ENABLED)return event;
  const x=event?.appearance_settings?.experience;if(event?.rsvp_mode!=="free"||event.accepting_rsvp===false||x?.version!==2||x.enabled!==true||!x.theme)return event;
  const t=normalizeTheme(x.theme);
  return {...event,...(t.background_type?{background_type:t.background_type}:{}),...(t.background_image_url?{background_image_url:t.background_image_url}:{}),...(t.background_video_url?{background_video_url:t.background_video_url}:{}),appearance_settings:{...event.appearance_settings,...t.appearance_settings},public_texts:{...event.public_texts,...t.public_texts}};

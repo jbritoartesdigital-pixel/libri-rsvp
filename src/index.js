@@ -1,4 +1,5 @@
 import {normalizeExperience} from '../public/rsvp-experience.js';
+import {RSVP_V2_GLOBAL_ENABLED} from '../public/rsvp-flags.js';
 import {themeReferences} from '../public/rsvp-theme.js';
 import {passkeyRoutes} from './passkeys.js';
 import {guestExtraRoutes,capacityCheck,queueWaitlist} from './guest-extras.js';
@@ -1440,7 +1441,7 @@ async function createEvent(env, body) {
 
   const extraFields = normalizeExtraFields(body.extra_fields || {});
   const incomingAppearance=body.appearance_settings||{};
-  const appearance = normalizeAppearance({...incomingAppearance,...(body.rsvp_mode!=="list"&&incomingAppearance.experience===undefined?{experience:{version:2,enabled:true}}:{})});
+  const appearance = normalizeAppearance({...incomingAppearance,...(RSVP_V2_GLOBAL_ENABLED&&body.rsvp_mode!=="list"&&incomingAppearance.experience===undefined?{experience:{version:2,enabled:true}}:{})});
   const publicTexts = normalizePublicTexts(body.public_texts || {}, appearance.interface_language);
   const clientPermissions = normalizeClientPermissions(body.client_permissions || {});
   const backgroundType = normalizeBackgroundType(body.background_type);

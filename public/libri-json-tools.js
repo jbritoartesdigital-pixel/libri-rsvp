@@ -1,5 +1,6 @@
 import {normalizeExperience} from "./rsvp-experience.js?v=20261215-seated";
 import {prepareTheme,assetNames,visualPatch} from "./rsvp-theme.js";
+import {RSVP_V2_GLOBAL_ENABLED} from "./rsvp-flags.js";
 const SCHEMA_VERSION=1;
 const CURRENT_EVENT_KEY="libri_rsvp_current_event_id";
 const ALLOWED_TOP_LEVEL=new Set([
@@ -239,7 +240,7 @@ async function uploadAssets(id,files){
  for(const file of files){if(media.some(m=>m.original_name===file.name&&!m.deleted_at))throw Error("Arquivo já existe: "+file.name+" (use o arquivo existente ou renomeie).");const fd=new FormData();fd.append("file",file);fd.append("kind","other");await libriApi(base,{method:"POST",body:fd});media=(await libriApi(base)).media||[]}
  return media;
 }
-const newDefaults=raw=>{const clean=sanitizeConfig(raw),a=clean.appearance_settings||{};return {...clean,appearance_settings:{...a,experience:{...(a.experience||{}),version:2,enabled:clean.rsvp_mode!=="list"}}}};
+const newDefaults=raw=>{const clean=sanitizeConfig(raw),a=clean.appearance_settings||{};return {...clean,appearance_settings:{...a,experience:{...(a.experience||{}),version:2,enabled:RSVP_V2_GLOBAL_ENABLED&&clean.rsvp_mode!=="list"}}}};
 async function applyImport(config,targetEventId=null,files=[]){
  const clean=sanitizeConfig(config);
  if(targetEventId){

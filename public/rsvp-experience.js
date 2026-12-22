@@ -1,5 +1,6 @@
 import {mountArt,normalizeArt} from "./rsvp-art-config.js";
 import {normalizeTheme} from "./rsvp-theme.js";
+import {RSVP_V2_GLOBAL_ENABLED} from "./rsvp-flags.js";
 // RSVP V2: contrato de dados e apresentação opt-in. Sem dependências externas.
 const one=(v,options,fallback)=>options.includes(v)?v:fallback;
 const number=(v,min,max,fallback)=>typeof v==="number"&&Number.isFinite(v)?Math.max(min,Math.min(max,v)):fallback;
@@ -16,6 +17,7 @@ export function normalizeExperience(value){
  effects:{particle:one(e.particle,["star","petal","bubble","none"],"none"),polish:e.polish===true},visual:{enabled:v.enabled===true,glow_color:color(v.glow_color,"#ffffff"),typeface:one(v.typeface,["rounded","serif","modern","system"],"system"),surface:one(v.surface,["paper","wood","fabric","gold","crystal","pearl","minimal"],"paper"),lighting:v.lighting!==false,parallax:v.parallax!==false,icons:v.icons!==false,ticket:v.ticket!==false,reveal:v.reveal!==false},texts:Object.fromEntries(["attendance","name","companions","finish"].map(k=>[k,typeof x.texts?.[k]==="string"?x.texts[k].trim().slice(0,100):""])),progress:{style:one(x.progress?.style,["stars","dots"],"dots")}};
 }
 export function mountExperience(root,event){
+ if(!RSVP_V2_GLOBAL_ENABLED)return null;
  const x=normalizeExperience(event.appearance_settings?.experience);
  if(!x.enabled||event.rsvp_mode!=="free"||!root)return null;
  const page=root.closest(".public-page"),card=root.closest(".public-card");
