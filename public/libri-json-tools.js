@@ -1,6 +1,3 @@
-import {normalizeExperience} from "./rsvp-experience.js?v=20261215-seated";
-import {prepareTheme,assetNames,visualPatch} from "./rsvp-theme.js";
-import {RSVP_V2_GLOBAL_ENABLED} from "./rsvp-flags.js";
 const SCHEMA_VERSION=1;
 const CURRENT_EVENT_KEY="libri_rsvp_current_event_id";
 const ALLOWED_TOP_LEVEL=new Set([
@@ -82,7 +79,7 @@ function sanitizeConfig(raw){
     throw new Error("O JSON precisa ser um objeto de configuração.");
   }
 
-  if(raw.schema_version!==undefined&&![1,2].includes(Number(raw.schema_version))){
+  if(raw.schema_version!==undefined&&Number(raw.schema_version)!==SCHEMA_VERSION){
     throw new Error(`Versão de configuração incompatível. Esperado: ${SCHEMA_VERSION}.`);
   }
 
@@ -93,7 +90,7 @@ function sanitizeConfig(raw){
 
     if(MERGE_OBJECT_KEYS.has(key)){
       if(value&&typeof value==="object"&&!Array.isArray(value)){
-        clean[key]={...value};
+        clean[key]={...value};if(key==="appearance_settings"){delete clean[key].experience;for(const k of ["logo_url","cover_url"])if(clean[key][k]==="")delete clean[key][k];}
       }
       continue;
     }
@@ -221,45 +218,60 @@ function mergeForPatch(current,incoming){
         ...(current[key]||{}),
         ...(incoming[key]||{})
       };
-      if(key==="appearance_settings" && incoming[key]?.experience && typeof incoming[key].experience==="object" && !Array.isArray(incoming[key].experience)){
-        const before=current[key]?.experience||{},after=incoming[key].experience;
-        const merged={...before,...after};
-        for(const field of ["button","mascot","sound","effects","progress","texts"]){
-          if(after[field] && typeof after[field]==="object" && !Array.isArray(after[field]))merged[field]={...(before[field]||{}),...after[field]};
-        }
-        patch[key].experience=merged;
-      }
+
     }
   }
 
   return patch;
 }
 
-async function uploadAssets(id,files){
- const base="/api/admin/events/"+encodeURIComponent(id)+"/media";let media=(await libriApi(base)).media||[];
- for(const file of files){if(media.some(m=>m.original_name===file.name&&!m.deleted_at))throw Error("Arquivo já existe: "+file.name+" (use o arquivo existente ou renomeie).");const fd=new FormData();fd.append("file",file);fd.append("kind","other");await libriApi(base,{method:"POST",body:fd});media=(await libriApi(base)).media||[]}
- return media;
+
+const mediaRefs=c=>[c.background_image_url,c.background_video_url,c.appearance_settings?.logo_url,c.appearance_settings?.cover_url].filter(x=>typeof x==="string"&&x.startsWith("asset:")).map(x=>x.slice(6));
+const mediaKind=(c,n)=>c.background_image_url==="asset:"+n?"background_image":c.background_video_url==="asset:"+n?"background_video":c.appearance_settings?.logo_url==="asset:"+n?"logo":c.appearance_settings?.cover_url==="asset:"+n?"cover":"other";
+async function uploadAssets(id,files,c){
+  const base="/api/admin/events/"+encodeURIComponent(id)+"/media";
+  let media=(await libriApi(base)).media||[];
+  for(const f of files){
+    if(media.some(m=>m.original_name===f.name&&!m.deleted_at))throw Error("Arquivo já existe: "+f.name);
+    const form=new FormData();form.append("file",f);form.append("kind",mediaKind(c,f.name));
+    await libriApi(base,{method:"POST",body:form});media=(await libriApi(base)).media||[];
+  }
+  return media;
 }
-const newDefaults=raw=>{const clean=sanitizeConfig(raw),a=clean.appearance_settings||{};return {...clean,appearance_settings:{...a,experience:{...(a.experience||{}),version:2,enabled:RSVP_V2_GLOBAL_ENABLED&&clean.rsvp_mode!=="list"}}}};
-async function applyImport(config,targetEventId=null,files=[]){
- const clean=sanitizeConfig(config);
- if(targetEventId){
-  const current=(await getEventInfo(targetEventId)).event;if(current.rsvp_mode!=="free")throw Error("A versão V2 está disponível apenas para RSVP Livre. A lista existente não será alterada.");
-  const media=await uploadAssets(targetEventId,files),r=prepareTheme(clean,media,normalizeExperience);
-  const result=await libriApi("/api/admin/events/"+encodeURIComponent(targetEventId),{method:"PATCH",body:JSON.stringify(visualPatch(current,r.experience))});
-  return {mode:"update",event:result.event};
- }
- if(!String(clean.title||"").trim())throw Error("Para criar um evento novo, informe o campo title.");
- if(clean.rsvp_mode==="list"){if(files.length||assetNames(clean).length)throw Error("Lista fechada continua usando o fluxo original de mídia.");const result=await libriApi("/api/admin/events",{method:"POST",body:JSON.stringify(clean)});return {mode:"create",event:result.event}}
- const base=newDefaults(clean);
- // Create with V2 disabled until its files and configuration are ready.
- const safe={...base,appearance_settings:{...(base.appearance_settings||{}),experience:{version:2,enabled:false}}};
- for(const key of ["background_image_url","background_video_url"])if(typeof safe[key]==="string"&&safe[key].startsWith("asset:"))delete safe[key];
- for(const key of ["logo_url","cover_url"])if(typeof safe.appearance_settings[key]==="string"&&safe.appearance_settings[key].startsWith("asset:"))delete safe.appearance_settings[key];
- if(clean.background_type==="image"&&!safe.background_image_url||clean.background_type==="video"&&!safe.background_video_url)safe.background_type="none";
- const created=await libriApi("/api/admin/events",{method:"POST",body:JSON.stringify(safe)});
- const id=created.event.id;
- try{const media=await uploadAssets(id,files),r=prepareTheme(base,media,normalizeExperience);const result=await libriApi("/api/admin/events/"+encodeURIComponent(id),{method:"PATCH",body:JSON.stringify(visualPatch(created.event,r.experience))});return {mode:"create",event:result.event}}catch(e){sessionStorage.setItem(CURRENT_EVENT_KEY,id);throw Error("Evento criado, mas V2 não ativado. Abra o evento e use Importar JSON para concluir: "+e.message)}
+function resolvedConfig(c,media){
+  const out={...c,appearance_settings:{...(c.appearance_settings||{})}};
+  const resolve=v=>{if(typeof v!=="string"||!v.startsWith("asset:"))return v;const name=v.slice(6),file=media.find(m=>m.original_name===name&&!m.deleted_at);if(!file?.public_url)throw Error("Mídia ausente: "+name);return file.public_url};
+  for(const k of ["background_image_url","background_video_url"])if(k in out)out[k]=resolve(out[k]);
+  for(const k of ["logo_url","cover_url"])if(k in out.appearance_settings)out.appearance_settings[k]=resolve(out.appearance_settings[k]);
+  if(!Object.keys(out.appearance_settings).length)delete out.appearance_settings;
+  return out;
+}
+async function applyImport(input,targetEventId=null,files=[]){
+  const clean=sanitizeConfig(input);
+  if(targetEventId){
+    const current=(await getEventInfo(targetEventId)).event;
+    if(clean.rsvp_mode&&clean.rsvp_mode!==current.rsvp_mode)throw Error("A modalidade do evento não pode ser alterada pela importação.");
+    const media=await uploadAssets(targetEventId,files,clean);
+    const patch=mergeForPatch(current,resolvedConfig(clean,media));
+    const result=await libriApi("/api/admin/events/"+encodeURIComponent(targetEventId),{method:"PATCH",body:JSON.stringify(patch)});
+    return {mode:"update",event:result.event};
+  }
+  if(!String(clean.title||"").trim())throw Error("Informe title para criar o evento.");
+  const initial={...clean,appearance_settings:{...(clean.appearance_settings||{})}};
+  for(const k of ["background_image_url","background_video_url"])if(typeof initial[k]==="string"&&initial[k].startsWith("asset:"))delete initial[k];
+  for(const k of ["logo_url","cover_url"])if(typeof initial.appearance_settings[k]==="string"&&initial.appearance_settings[k].startsWith("asset:"))delete initial.appearance_settings[k];
+  if((initial.background_type==="image"&&!initial.background_image_url)||(initial.background_type==="video"&&!initial.background_video_url))initial.background_type="none";
+  const created=await libriApi("/api/admin/events",{method:"POST",body:JSON.stringify(initial)});
+  const id=created.event.id;
+  if(!files.length&&!mediaRefs(clean).length)return {mode:"create",event:created.event};
+  try{
+    const media=await uploadAssets(id,files,clean),resolved=resolvedConfig(clean,media),patch={};
+    for(const k of ["background_image_url","background_video_url"])if(resolved[k]&&resolved[k]!==initial[k])patch[k]=resolved[k];
+    if(resolved.background_type!==initial.background_type)patch.background_type=resolved.background_type;
+    for(const k of ["logo_url","cover_url"])if(resolved.appearance_settings?.[k]&&resolved.appearance_settings[k]!==initial.appearance_settings[k])patch.appearance_settings={...(patch.appearance_settings||{}),[k]:resolved.appearance_settings[k]};
+    const updated=Object.keys(patch).length?await libriApi("/api/admin/events/"+encodeURIComponent(id),{method:"PATCH",body:JSON.stringify(mergeForPatch(created.event,patch))}):created;
+    return {mode:"create",event:updated.event};
+  }catch(err){sessionStorage.setItem(CURRENT_EVENT_KEY,id);throw Error("Evento criado. Conclua as mídias no painel: "+err.message);}
 }
 function importModal(targetEventId=null){
   let parsed=null;
@@ -308,7 +320,7 @@ function importModal(targetEventId=null){
     `,
 
     targetEventId
-      ?"Apenas a apresentação V2 será alterada. Dados, regras, convidados e respostas ficam intactos."
+      ?"Os campos declarados serão atualizados; convidados e respostas permanecem preservados."
       :"O evento será criado sem convidados. IDs, slug e link privado serão gerados pelo próprio RSVP."
   );
 
@@ -338,12 +350,9 @@ function importModal(targetEventId=null){
       const clean=sanitizeConfig(parsed);
       const chosen=[...assets.files],names=new Set(chosen.map(f=>f.name));if(names.size!==chosen.length)throw Error("Há arquivos com nomes duplicados.");
       let existing=[];
-      if(targetEventId){current=(await getEventInfo(targetEventId)).event;if(current.rsvp_mode!=="free")throw Error("A lista fechada permanece na versão original.");existing=(await libriApi("/api/admin/events/"+encodeURIComponent(targetEventId)+"/media")).media||[];}
-      for(const name of assetNames(clean))if(!names.has(name)&&!existing.some(m=>m.original_name===name&&!m.deleted_at))throw Error("Arquivo faltante: "+name);
-      const mock=existing.concat(chosen.map((f,i)=>({original_name:f.name,public_url:"https://midia.libriconvites.com.br/rsvp/preview/other/"+i+"."+f.name.split(".").pop()})));
-      const r=clean.rsvp_mode==="list"&&!targetEventId?null:prepareTheme(clean,mock,normalizeExperience);
-      for(const src of r?.assets||[])if(src.startsWith("/")){const res=await fetch(src,{method:"HEAD"});if(!res.ok||!(res.headers.get("content-type")||"").startsWith("image/"))throw Error("Recurso da biblioteca inexistente: "+src);}
-      const reviewConfig=targetEventId?{appearance_settings:clean.appearance_settings,public_texts:clean.public_texts}:clean;
+      if(targetEventId){current=(await getEventInfo(targetEventId)).event;if(clean.rsvp_mode&&clean.rsvp_mode!==current.rsvp_mode)throw Error("A modalidade existente não pode ser trocada.");existing=(await libriApi("/api/admin/events/"+encodeURIComponent(targetEventId)+"/media")).media||[];}
+      for(const name of mediaRefs(clean))if(!names.has(name)&&!existing.some(m=>m.original_name===name&&!m.deleted_at))throw Error("Arquivo faltante: "+name);
+      const reviewConfig=clean;
 
       preview.innerHTML=`
         <section
@@ -354,20 +363,19 @@ function importModal(targetEventId=null){
           <h3>Revisão</h3>
 
           ${summaryHtml(reviewConfig,current)}
-          ${r?.warnings.length?`<p class="subtle">${escapeHtml(r.warnings.join(" • "))}</p>`:""}
 
           <div
             class="notice"
             style="margin-top:12px"
           >
             <strong>
-              ${targetEventId?"Atualização parcial":"Novo evento"}
+              ${targetEventId?"Atualização clássica V1":"Novo evento"}
             </strong>
 
             <span>
               ${
                 targetEventId
-                  ?"Somente a experiência visual será salva; nenhuma regra de confirmação será importada."
+                  ?"Somente os campos listados no JSON serão aplicados ao evento."
                   :"O backend criará ID, slug e link privado automaticamente."
               }
             </span>
