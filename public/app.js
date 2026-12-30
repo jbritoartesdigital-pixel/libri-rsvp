@@ -633,6 +633,9 @@ function bindGuestActions(root,ctx){
      if(action==="customize"){
        const w=modal(tr(L,"Personalizar nome","Customize name"),`<form><div class="field"><label>${tr(L,"Nome exibido no convite","Name displayed on invitation")}</label><input name="display_name" maxlength="150" value="${esc(data.custom_name)}" placeholder="${esc(data.display_name)}"></div><p class="subtle">${tr(L,"Deixe vazio para usar o nome automático.","Leave empty to use the automatic name.")}</p><button class="btn">${tr(L,"Salvar","Save")}</button></form>`);
        w.querySelector("form").onsubmit=async ev=>{ev.preventDefault();try{await call("customize",{display_name:new FormData(ev.currentTarget).get("display_name")});w.closeModal();toast(tr(L,"Nome salvo!","Name saved!"));}catch(err){toast(err.message,true)}};
+       const security=document.createElement("details");security.className="nominal-security";security.innerHTML=`<summary>${tr(L,"Segurança do link","Link security")}</summary><p class="subtle">${tr(L,"Substitua o link se ele foi compartilhado indevidamente. O anterior deixará de funcionar.","Replace the link if it was shared improperly. The previous link will stop working.")}</p><button type="button" class="btn danger small">${tr(L,"Gerar novo link","Generate new link")}</button>`;w.querySelector("form").after(security);
+       security.querySelector("button").onclick=async ev=>{if(!confirm(tr(L,"Invalidar o link anterior e gerar outro?","Invalidate the previous link and generate another?")))return;const button=ev.currentTarget;button.disabled=true;try{await call("rotate");w.closeModal();toast(tr(L,"Novo link gerado. Envie novamente ao convidado.","New link generated. Send it to the guest again."));changed();}catch(err){toast(err.message,true);button.disabled=false}};
+
      }
    }catch(err){if(tab)tab.close();toast(err.message,true)}finally{b.disabled=false}
  });
