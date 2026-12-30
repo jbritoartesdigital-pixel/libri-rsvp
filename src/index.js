@@ -236,7 +236,15 @@ async function handleApi(request, env, url) {
         if (invite || enabled) {
           try {const u=new URL(invite);if(u.protocol!=="https:"||u.username||u.password)throw Error();}catch{return json({error:"Informe um endereço HTTPS válido."},400);}
         }
-        await env.DB.prepare("UPDATE events SET nominal_enabled=?, nominal_invite_url=?, nominal_message_template=? WHERE id=?").bind(enabled?1:0,invite||null,String(body.message_template||"").slice(0,2000)||null,event.id).run();
+        try {
+          await env.DB.prepare("UPDATE events SET nominal_enabled=?, nominal_invite_url=?, nominal_message_template=? WHERE id=?").bind(enabled?1:0,invite||null,String(body.message_template||"").slice(0,2000)||null,event.id).run();
+        } catch (error) {
+          console.error("nominal_configuration_save_failed", error);
+          if (/no such column:\s*(nominal_enabled|nominal_invite_url|nominal_message_template)/i.test(String(error?.message || ""))) {
+            return json({error:"A configuração nominal ainda não está disponível no banco. A migração 0011 precisa ser aplicada no D1 de produção.",code:"NOMINAL_SCHEMA_MISSING"},503);
+          }
+          throw error;
+        }
         return json({ok:true});
       }
       return json({error:"Operação não permitida."},405);
