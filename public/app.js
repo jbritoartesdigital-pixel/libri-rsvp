@@ -936,8 +936,19 @@ async function messagesTab({root,event,role,eventId,token}){
  const L=role==="client"?eventLang(event):"pt-BR";
  if(role==="client"&&!safePerms(event).view_messages){root.innerHTML=`<div class="empty">${tr(L,"Mensagens não liberadas para este evento.","Messages are not available for this event.")}</div>`;return}
  const base=role==="admin"?`/api/admin/events/${eventId}`:`/api/client/${encodeURIComponent(token)}`;
- root.innerHTML=`<div class="section-title"><div><h2>${tr(L,"Mensagens 💌","Messages 💌")}</h2><span class="meta">${tr(L,"Recadinhos dos convidados em um lugar só.","Guest messages, all in one place.")}</span></div></div><div class="toolbar"><div class="search-shell"><input id="ms" placeholder="${tr(L,"Buscar...","Search...")}"></div></div><div id="ml">${loading(L)}</div>`;let timer;
+ root.innerHTML=`<div class="section-title"><div><h2>${tr(L,"Mensagens 💌","Messages 💌")}</h2><span class="meta">${tr(L,"Recadinhos dos convidados em um lugar só.","Guest messages, all in one place.")}</span></div>${role==="admin"||safePerms(event).export_guests?`<button class="btn secondary small" id="exportMessages">${tr(L,"Exportar mensagens","Export messages")}</button>`:""}</div><div class="toolbar"><div class="search-shell"><input id="ms" placeholder="${tr(L,"Buscar...","Search...")}"></div></div><div id="ml">${loading(L)}</div>`;let timer;
  const refresh=async(q="")=>{const d=await api(`${base}/messages?q=${encodeURIComponent(q)}`);root.querySelector("#ml").innerHTML=d.messages.length?`<div class="message-grid">${d.messages.map(m=>`<article class="message-card"><blockquote>“${esc(m.message)}”</blockquote><footer><strong>${esc(m.name)}</strong> • ${esc(fmtDTLang(m.responded_at,L))}</footer></article>`).join("")}</div>`:`<div class="empty">${tr(L,"Ainda não há mensagens carinhosas.","There are no guest messages yet.")}</div>`};
+ const exportButton=root.querySelector("#exportMessages");
+ if(exportButton)exportButton.onclick=async()=>{
+   exportButton.disabled=true;
+   try{
+     const d=await api(`${base}/messages?q=`);
+     const cell=v=>{let x=String(v??"");if(/^[\s]*[=+@-]|^[\t\r\n]/.test(x))x="'"+x;return '"'+x.replace(/"/g,'""')+'"'};
+     const rows=[[tr(L,"Nome","Name"),tr(L,"Mensagem","Message"),tr(L,"Data","Date")],...d.messages.filter(m=>String(m.message||"").trim()).map(m=>[m.name,m.message,m.responded_at?fmtDTLang(m.responded_at,L):""])];
+     const blob=new Blob(["\uFEFF"+rows.map(row=>row.map(cell).join(";")).join("\r\n")],{type:"text/csv;charset=utf-8"});
+     const href=URL.createObjectURL(blob),link=document.createElement("a");link.href=href;link.download="mensagens-"+String(event.slug||eventId).replace(/[^a-z0-9_-]/gi,"-")+".csv";document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(href),1000);
+   }catch(e){toast(e.message,true)}finally{exportButton.disabled=false}
+ };
  root.querySelector("#ms").oninput=e=>{clearTimeout(timer);timer=setTimeout(()=>refresh(e.target.value),220)};await refresh();
 }
 async function appearanceTab({root,event,role,eventId,token,allowAppearance,allowTexts}){
