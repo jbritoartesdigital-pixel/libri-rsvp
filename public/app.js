@@ -532,6 +532,7 @@ async function guestsTab({root,event,role,eventId,token}){
  <div class="toolbar"><div class="search-shell"><input id="search" placeholder="${tr(L,"Digite para buscar...","Type to search...")}" autocomplete="off"><button type="button" class="search-clear" id="clearSearch" aria-label="${tr(L,"Limpar busca","Clear search")}" title="${tr(L,"Limpar busca","Clear search")}" hidden>×</button></div><div class="segmented"><button class="active" data-filter=""><span>${tr(L,"Todos","All")}</span><b data-count="total">0</b></button><button data-filter="yes"><span>${tr(L,"Confirmados","Confirmed")}</span><b data-count="yes">0</b></button><button data-filter="pending"><span>${tr(L,"Aguardando","Pending")}</span><b data-count="pending">0</b></button><button data-filter="no"><span>${tr(L,"Não irão","Not attending")}</span><b data-count="no">0</b></button><button data-filter="duplicates"><span>${tr(L,"Possíveis duplicados","Possible duplicates")}</span><b data-count="duplicates">0</b></button></div></div>
  ${canManage?`<div class="bulk-selection" id="selectionBar" hidden><label class="bulk-selection-check"><input type="checkbox" id="selectVisible"> <span>${tr(L,"Selecionar todos exibidos","Select all shown")}</span></label><strong id="selectedCount">${tr(L,"0 selecionados","0 selected")}</strong><div class="actions"><button class="btn secondary small" type="button" id="selectCopies" hidden>${tr(L,"Selecionar repetições","Select copies")}</button><button class="btn secondary small" type="button" id="bulkAttendance" disabled>${tr(L,"Alterar presença","Change attendance")}</button><button class="btn danger small" type="button" id="deleteSelected" disabled>${tr(L,"Excluir selecionados","Delete selected")}</button><button class="btn secondary small" type="button" id="cancelSelection">${tr(L,"Cancelar","Cancel")}</button></div></div>`:""}
  <div id="guestList">${loading(L)}</div>`;
+ const nominal=canManage&&event.rsvp_mode==="list"?await api(base+"/nominal").catch(()=>({enabled:false})):{enabled:false};
  let q="",status="",duplicates=false,timer,selectionMode=false,currentGuests=[],refreshVersion=0;
  if(role==="client"&&event.rsvp_mode!=="list")for(const id of ["add","bulk","fileImport","importHistory"])root.querySelector("#"+id)?.remove();
  const selectedIds=new Set();
@@ -549,8 +550,8 @@ async function guestsTab({root,event,role,eventId,token}){
   all.indeterminate=visibleIds.some(id=>selectedIds.has(id))&&!all.checked;
  };
  const renderList=()=>{
-  root.querySelector("#guestList").innerHTML=guestCards(currentGuests,canManage,L,{selectionMode,selectedIds});
-  if(canManage)bindGuestActions(root,{event,role,eventId,token,L,selectionMode,selectedIds,onSelectionChange:updateSelection,onChanged:refresh});
+  root.querySelector("#guestList").innerHTML=guestCards(currentGuests,canManage,L,{selectionMode,selectedIds,nominal:nominal.enabled});
+  if(canManage)bindGuestActions(root,{event,role,eventId,token,L,selectionMode,selectedIds,nominal,onSelectionChange:updateSelection,onChanged:refresh});
   updateSelection();planning.bind();
  };
  const refresh=async()=>{const v=++refreshVersion;try{const d=await api(`${base}/guests?q=${encodeURIComponent(q)}&status=${status}`);if(v!==refreshVersion)return;const marked=markPossibleDuplicateGuests(d.guests||[]),possible=marked.filter(g=>g.possible_duplicate);updateCounts({...d.counts,duplicates:possible.length});currentGuests=duplicates?possible:(d.guests||[]);renderList();await planning.load();if(v===refreshVersion)planning.bind()}catch(e){if(v!==refreshVersion)return;root.querySelector("#guestList").innerHTML=`<div class="empty">${esc(e.message)}</div>`}};
@@ -598,11 +599,37 @@ function guestCards(guests,editable,L="pt-BR",options={}){
   return`<article class="guest-card${selectedIds.has(g.id)?" selected":""}" data-guest-card="${esc(g.id)}"><div class="guest-card-head"><div class="guest-card-title-wrap">${editable&&selectionMode?`<label class="guest-select"><input type="checkbox" data-select-guest="${esc(g.id)}" aria-label="${tr(L,"Selecionar","Select")} ${esc(g.group_label||g.primary_name)}" ${selectedIds.has(g.id)?"checked":""}><span></span></label>`:""}<div><div class="chips"><span class="status ${g.response_status}">${g.members.some(m=>m.attendance_status==="yes")&&g.members.some(m=>m.attendance_status!=="yes")?tr(L,"Confirmação parcial","Partial confirmation"):statusLabel(g.response_status,L)}</span><span class="chip">${g.members.length} ${tr(L,"pessoas","people")}</span>${limitChip}${g.possible_duplicate?`<span class="chip duplicate ${g.suggested_keep?"keep":"copy"}">${g.suggested_keep?tr(L,"Sugestão: manter","Suggested: keep"):tr(L,"Possível repetição","Possible copy")}</span>`:""}</div><h3 class="guest-card-name">${esc(g.group_label||g.primary_name)}</h3>${g.group_label?`<div class="guest-card-group">${tr(L,"Contato","Primary contact")}: ${esc(g.primary_name)}</div>`:""}</div></div><span class="subtle">${esc(sourceLabel(g.source,L))}</span></div>
  <div class="guest-card-members">${g.members.length?g.members.map(m=>`<div class="guest-member" data-planning-member="${esc(m.id)}"><span class="guest-member-icon">${m.person_type==="child"?"🧒":"👤"}</span><span class="guest-member-name">${esc(m.name)}${m.person_type==="child"&&m.child_age!=null?` <small>(${m.child_age} ${tr(L,"anos","years")})</small>`:""}</span><span class="badge ${m.attendance_status==="yes"?"good":m.attendance_status==="no"?"bad":"pending"}">${attendanceLabel(m.attendance_status,L)}</span></div>`).join(""):`<div class="subtle">${tr(L,"Nenhuma pessoa cadastrada.","No people registered.")}</div>`}</div>
  ${g.love_message?`<div class="notice" style="margin-top:10px">💌 ${esc(g.love_message)}</div>`:""}
+ ${editable&&!selectionMode&&options.nominal?`<div class="nominal-distribution" style="display:flex;flex-wrap:wrap;gap:8px;margin:12px 0"><button type="button" class="btn small" style="background:#198754;color:white;border-color:#198754" data-nominal-action="whatsapp" data-nominal-id="${esc(g.id)}" data-nominal-phone="${esc(g.phone||"")}" data-nominal-primary="${esc(g.primary_name)}">${tr(L,"Enviar no WhatsApp","Send on WhatsApp")}</button><button type="button" class="btn secondary small" data-nominal-action="copy" data-nominal-id="${esc(g.id)}">${tr(L,"Copiar link","Copy link")}</button><button type="button" class="btn secondary small" data-nominal-action="customize" data-nominal-id="${esc(g.id)}">${tr(L,"Personalizar nome","Customize name")}</button></div>`:""}
  <div class="guest-card-footer"><div class="guest-card-contact">${g.phone?`☎ ${esc(g.phone)}`:tr(L,"Sem telefone","No phone")}${g.responded_at?`<span class="response-time"> • ${esc(fmtResponseTime(g.responded_at,L))}</span>`:""}</div>${editable&&!selectionMode?`<div class="guest-card-actions"><button class="btn secondary small" data-edit='${esc(JSON.stringify(g))}'>${tr(L,"Editar","Edit")}</button><button class="btn danger small" data-delete="${g.id}" data-name="${esc(g.group_label||g.primary_name)}">${tr(L,"Excluir","Delete")}</button></div>`:""}</div></article>`}).join("")}</div>`;
 }
 function bindGuestActions(root,ctx){
  const L=ctx.L||"pt-BR";
  const changed=ctx.onChanged||(()=>ctx.role==="admin"?renderAdminEvent(ctx.eventId,"guests"):clientApp(ctx.token,"guests"));
+ root.querySelectorAll("[data-nominal-action]").forEach(b=>b.onclick=async()=>{
+   const action=b.dataset.nominalAction,base=ctx.role==="admin"?`/api/admin/events/${ctx.eventId}`:`/api/client/${encodeURIComponent(ctx.token)}`,endpoint=base+"/nominal/guests/"+encodeURIComponent(b.dataset.nominalId);
+   const call=(action,extra={})=>api(endpoint,{method:"POST",body:JSON.stringify({action,...extra})});
+   const tab=action==="whatsapp"?window.open("about:blank","_blank"):null;
+   if(tab)tab.opener=null;
+   b.disabled=true;
+   try{
+     const data=await call("link");
+     if(!data.link)throw Error(tr(L,"Endereço do convite não configurado.","Invitation URL not configured."));
+     if(action==="copy"){await navigator.clipboard.writeText(data.link);await call("copied");toast(tr(L,"Link copiado!","Link copied!"));}
+     if(action==="whatsapp"){
+       let phone=String(b.dataset.nominalPhone||"").replace(/\D/g,"");if(phone.length===10||phone.length===11)phone="55"+phone;
+       const vars={nome:data.display_name,link:data.link,responsavel:b.dataset.nominalPrimary,evento:ctx.event.title||""};
+       let message=String(ctx.nominal.message_template||"Olá, {nome}! 💌\n\nSeu convite especial: {link}").replace(/\{(nome|link|responsavel|evento)\}/g,(_,k)=>vars[k]||"");
+       if(!message.includes(data.link))message+="\n\n"+data.link;
+       const target="https://wa.me/"+phone+"?text="+encodeURIComponent(message);
+       if(tab)tab.location.href=target;else location.href=target;
+       await call("whatsapp");
+     }
+     if(action==="customize"){
+       const w=modal(tr(L,"Personalizar nome","Customize name"),`<form><div class="field"><label>${tr(L,"Nome exibido no convite","Name displayed on invitation")}</label><input name="display_name" maxlength="150" value="${esc(data.custom_name)}" placeholder="${esc(data.display_name)}"></div><p class="subtle">${tr(L,"Deixe vazio para usar o nome automático.","Leave empty to use the automatic name.")}</p><button class="btn">${tr(L,"Salvar","Save")}</button></form>`);
+       w.querySelector("form").onsubmit=async ev=>{ev.preventDefault();try{await call("customize",{display_name:new FormData(ev.currentTarget).get("display_name")});w.closeModal();toast(tr(L,"Nome salvo!","Name saved!"));}catch(err){toast(err.message,true)}};
+     }
+   }catch(err){if(tab)tab.close();toast(err.message,true)}finally{b.disabled=false}
+ });
  root.querySelectorAll("[data-edit]").forEach(b=>b.onclick=()=>guestModal({...ctx,guest:JSON.parse(b.dataset.edit),onSaved:changed}));
  root.querySelectorAll("[data-delete]").forEach(b=>b.onclick=async()=>{if(!confirm(tr(L,`Excluir ${b.dataset.name}?`,`Delete ${b.dataset.name}?`)))return;const base=ctx.role==="admin"?`/api/admin/events/${ctx.eventId}`:`/api/client/${encodeURIComponent(ctx.token)}`;try{await api(`${base}/guests/${b.dataset.delete}`,{method:"DELETE",body:"{}"});toast(tr(L,"Convidado excluído.","Guest deleted."));changed()}catch(e){toast(e.message,true)}});
  root.querySelectorAll("[data-select-guest]").forEach(input=>input.onchange=()=>{input.checked?ctx.selectedIds.add(input.dataset.selectGuest):ctx.selectedIds.delete(input.dataset.selectGuest);input.closest(".guest-card")?.classList.toggle("selected",input.checked);ctx.onSelectionChange?.()})
