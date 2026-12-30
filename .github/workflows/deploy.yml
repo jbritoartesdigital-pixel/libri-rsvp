@@ -16,6 +16,11 @@ on:
         type: boolean
         required: true
         default: false
+      migration_0011_0012_confirmed:
+        description: 'Confirme backup e migrações 0011 nominal e 0012 mesas opcionais aplicadas no D1'
+        type: boolean
+        required: true
+        default: false
 
 permissions:
   contents: read
@@ -35,9 +40,10 @@ jobs:
         env:
           MIGRATION_CONFIRMED: ${{ inputs.migration_0007_confirmed }}
           PLANNING_MIGRATION_CONFIRMED: ${{ inputs.migration_0008_confirmed }}
+          NOMINAL_MIGRATION_CONFIRMED: ${{ inputs.migration_0011_0012_confirmed }}
         run: |
-          if [ "$MIGRATION_CONFIRMED" != "true" ] || [ "$PLANNING_MIGRATION_CONFIRMED" != "true" ]; then
-            echo "::error::Não publicar: verificar backup e migrações 0007/0008 no D1 libri-rsvp-db."
+          if [ "$MIGRATION_CONFIRMED" != "true" ] || [ "$PLANNING_MIGRATION_CONFIRMED" != "true" ] || [ "$NOMINAL_MIGRATION_CONFIRMED" != "true" ]; then
+            echo "::error::Não publicar: verificar backup e migrações 0007/0008/0011/0012 no D1 libri-rsvp-db."
             exit 1
           fi
 
