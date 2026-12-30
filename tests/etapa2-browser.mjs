@@ -107,7 +107,7 @@ async function testPlanning(browser){
  page.on('pageerror',e=>errors.push(e.message));
  const event={id:'e1',title:'Festa teste',event_date:'2026-12-20',rsvp_mode:'list',list_behavior:'strict',status:'active',extra_fields:{child_age:true},people_registered:2,people_confirmed:2,adults_confirmed:2,people_pending:0};
  const guests=[{id:'g1',primary_name:'Ana',group_label:'Família Ana',response_status:'yes',members:[{id:'a',name:'Ana',person_type:'adult',attendance_status:'yes',seat_units:1},{id:'b',name:'Bia',person_type:'child',child_age:2,attendance_status:'pending',seat_units:0}]}];
- const data={tables:[],seats:[],changes:[],cutoffs:[2,5,9,12,17]};
+ const data={seating_enabled:true,tables:[],seats:[],changes:[],cutoffs:[2,5,9,12,17]};
  const summary={...event,people_no:0,child_age_bands:{}};
  await page.route('**/api/admin/events**',async r=>{
   const url=new URL(r.request().url()),p=url.pathname,method=r.request().method(),body=r.request().postDataJSON?.();
