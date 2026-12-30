@@ -4,7 +4,7 @@ const ALLOWED_TOP_LEVEL=new Set([
   "title","event_date","event_time","welcome_message","rsvp_mode","list_behavior",
   "rsvp_deadline","max_people_per_rsvp","primary_color","accent_color","background_type",
   "background_image_url","background_video_url","appearance_settings","public_texts",
-  "extra_fields","client_permissions"
+  "extra_fields","client_permissions","nominal"
 ]);
 const MERGE_OBJECT_KEYS=new Set(["appearance_settings","public_texts","extra_fields","client_permissions"]);
 
@@ -88,6 +88,11 @@ function sanitizeConfig(raw){
   for(const [key,value] of Object.entries(raw)){
     if(!ALLOWED_TOP_LEVEL.has(key))continue;
 
+    if(key==="nominal"){
+      if(!value||typeof value!=="object"||Array.isArray(value)||typeof value.enabled!=="boolean")throw Error("nominal.enabled deve ser true ou false.");
+      const invite=String(value.invite_url||"").trim();if(invite||value.enabled){let u;try{u=new URL(invite)}catch{throw Error("Endereço nominal inválido.");}if(u.protocol!=="https:"||u.username||u.password)throw Error("Use um endereço nominal HTTPS válido.");}
+      clean.nominal={enabled:value.enabled,invite_url:invite,message_template:String(value.message_template||"").slice(0,2000)};continue;
+    }
     if(MERGE_OBJECT_KEYS.has(key)){
       if(value&&typeof value==="object"&&!Array.isArray(value)){
         clean[key]={...value};if(key==="appearance_settings"){delete clean[key].experience;for(const k of ["logo_url","cover_url"])if(clean[key][k]==="")delete clean[key][k];}
@@ -165,6 +170,7 @@ function summaryHtml(config,current=null){
   push("Horário",config.event_time);
   push("Tipo",config.rsvp_mode);
   push("Lista",config.list_behavior);
+  if(config.nominal)push("Convite nominal",config.nominal.enabled?"Ativado":"Desativado");
 
   if(config.appearance_settings){
     push("Aparência",`${Object.keys(config.appearance_settings).length} campo(s)`);
@@ -247,22 +253,27 @@ function resolvedConfig(c,media){
   return out;
 }
 async function applyImport(input,targetEventId=null,files=[]){
-  const clean=sanitizeConfig(input);
+  const clean=sanitizeConfig(input),nominal=clean.nominal;delete clean.nominal;
+  const saveNominal=async id=>{if(nominal)await libriApi("/api/admin/events/"+encodeURIComponent(id)+"/nominal",{method:"PATCH",body:JSON.stringify(nominal)});};
   if(targetEventId){
     const current=(await getEventInfo(targetEventId)).event;
     if(clean.rsvp_mode&&clean.rsvp_mode!==current.rsvp_mode)throw Error("A modalidade do evento não pode ser alterada pela importação.");
+    if(nominal?.enabled&&current.rsvp_mode!=="list")throw Error("Convite nominal exige lista fechada.");
     const media=await uploadAssets(targetEventId,files,clean);
     const patch=mergeForPatch(current,resolvedConfig(clean,media));
     const result=await libriApi("/api/admin/events/"+encodeURIComponent(targetEventId),{method:"PATCH",body:JSON.stringify(patch)});
+    await saveNominal(targetEventId);
     return {mode:"update",event:result.event};
   }
   if(!String(clean.title||"").trim())throw Error("Informe title para criar o evento.");
+  if(nominal?.enabled&&clean.rsvp_mode!=="list")throw Error("Convite nominal exige lista fechada.");
   const initial={...clean,appearance_settings:{...(clean.appearance_settings||{})}};
   for(const k of ["background_image_url","background_video_url"])if(typeof initial[k]==="string"&&initial[k].startsWith("asset:"))delete initial[k];
   for(const k of ["logo_url","cover_url"])if(typeof initial.appearance_settings[k]==="string"&&initial.appearance_settings[k].startsWith("asset:"))delete initial.appearance_settings[k];
   if((initial.background_type==="image"&&!initial.background_image_url)||(initial.background_type==="video"&&!initial.background_video_url))initial.background_type="none";
   const created=await libriApi("/api/admin/events",{method:"POST",body:JSON.stringify(initial)});
   const id=created.event.id;
+  try{await saveNominal(id);}catch(err){sessionStorage.setItem(CURRENT_EVENT_KEY,id);throw Error("Evento criado, mas a configuração nominal falhou: "+err.message);}
   if(!files.length&&!mediaRefs(clean).length)return {mode:"create",event:created.event};
   try{
     const media=await uploadAssets(id,files,clean),resolved=resolvedConfig(clean,media),patch={};
@@ -439,6 +450,7 @@ async function exportCurrentEvent(id){
   try{
     const info=await getEventInfo(id);
     const data=exportableEvent(info.event);
+    if(info.event.rsvp_mode==="list")data.nominal=await libriApi("/api/admin/events/"+encodeURIComponent(id)+"/nominal");
 
     downloadJson(
       `${slugFileName(info.event.title)}-rsvp-config.json`,
