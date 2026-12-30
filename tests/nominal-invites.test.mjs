@@ -1,0 +1,12 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {webcrypto} from 'node:crypto';
+import {newNominalToken,nominalEnabled,nominalDisplayName,nominalInviteLink,findNominalGuest,ensureNominalToken} from '../src/nominal-invites.js';
+if(!globalThis.crypto)globalThis.crypto=webcrypto;
+const event={id:'a',nominal_enabled:1,rsvp_mode:'list',nominal_invite_url:'https://libriconvites.com.br/casamento?x=1'};
+test('tokens are opaque and unique',()=>{const tokens=Array.from({length:100},newNominalToken);assert.equal(new Set(tokens).size,100);for(const t of tokens)assert.match(t,/^[a-f0-9]{48}$/)});
+test('only enabled closed lists are nominal',()=>{assert.equal(nominalEnabled(event),true);assert.equal(nominalEnabled({...event,rsvp_mode:'free'}),false);assert.equal(nominalEnabled({...event,nominal_enabled:0}),false)});
+test('individual, family, flexible and custom names',()=>{const g={primary_name:'Fernando',members:[{name:'Fernando'}]};assert.equal(nominalDisplayName(g),'Fernando');assert.equal(nominalDisplayName({...g,max_adults_allowed:2,max_children_allowed:1}),'Fernando e família');assert.equal(nominalDisplayName({...g,members:[{},{}]}),'Fernando e família');assert.equal(nominalDisplayName({...g,nominal_display_name:' Família Oliveira '}),'Família Oliveira')});
+test('link preserves existing parameters and rejects insecure URLs',()=>{const token=newNominalToken();const u=new URL(nominalInviteLink(event,token));assert.equal(u.searchParams.get('convite'),token);assert.equal(u.searchParams.get('x'),'1');assert.equal(nominalInviteLink({...event,nominal_invite_url:'http://example.com'},token),null);assert.equal(nominalInviteLink({...event,nominal_invite_url:'https://user@example.com'},token),null)});
+test('invalid tokens and disabled events never query the database',async()=>{const env={DB:{prepare(){throw Error('unexpected query')}}};assert.equal(await findNominalGuest(env,event,'bad'),null);assert.equal(await findNominalGuest(env,{...event,nominal_enabled:0},newNominalToken()),null);assert.equal(await ensureNominalToken(env,{...event,nominal_enabled:0},'g'),null)});
+test('lookup scopes token to event and active guest',async()=>{const token=newNominalToken();const env={DB:{prepare(sql){assert.match(sql,/event_id = \? AND nominal_token = \? AND deleted_at IS NULL/);return {bind(...args){assert.deepEqual(args,['a',token]);return {first:async()=>({id:'g'})}}}}}};assert.deepEqual(await findNominalGuest(env,event,token),{id:'g'})});
