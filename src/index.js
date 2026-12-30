@@ -4,6 +4,7 @@ import {qrRoutes,assignQr} from './checkin.js';
 import {privacyRoutes} from './privacy.js';
 import {normalizeChildAge} from './child-age.js';
 import {planningRoutes} from './guest-planning.js';
+import {nominalEnabled,findNominalGuest,nominalDisplayName} from './nominal-invites.js';
 
 const JSON_HEADERS = {
   "content-type": "application/json; charset=utf-8",
@@ -1223,9 +1224,20 @@ async function handleApi(request, env, url) {
     }
 
 
-    return json({ event: publicEvent(event) });
+    return json({ event: {...publicEvent(event), nominal_enabled: nominalEnabled(event)} });
   }
 
+
+  match = path.match(/^\/api\/public\/events\/([^/]+)\/nominal$/);
+  if (match && method === "GET") {
+    const event = await getEventBySlug(env, decodeURIComponent(match[1]));
+    const row = await findNominalGuest(env, event, url.searchParams.get("convite"));
+    const headers = {...JSON_HEADERS, "access-control-allow-origin":"*", "referrer-policy":"no-referrer"};
+    if (!row) return new Response(JSON.stringify({error:"Link nominal inválido."}), {status:404,headers});
+    const guest = await hydrateGuest(env,row);
+    await env.DB.prepare("UPDATE guests SET nominal_accessed_at = COALESCE(nominal_accessed_at, ?) WHERE id = ? AND event_id = ? AND nominal_token = ? AND deleted_at IS NULL").bind(new Date().toISOString(),row.id,event.id,row.nominal_token).run();
+    return new Response(JSON.stringify({display_name:nominalDisplayName({...guest,nominal_display_name:row.nominal_display_name})}),{headers});
+  }
 
   match = path.match(/^\/api\/public\/events\/([^/]+)\/suggestions$/);
 
@@ -1253,6 +1265,7 @@ async function handleApi(request, env, url) {
     }
 
 
+    if (nominalEnabled(event)) return json({ suggestions: [] });
     const q = normalizeName(url.searchParams.get("q") || "");
 
 
@@ -1295,7 +1308,9 @@ async function handleApi(request, env, url) {
     let guestRow = null;
 
 
-    if (body.guest_id) {
+    if (nominalEnabled(event)) {
+      guestRow = await findNominalGuest(env, event, body.nominal_token);
+    } else if (body.guest_id) {
       guestRow = await env.DB.prepare(`
         SELECT *
         FROM guests        WHERE id = ? AND event_id = ? AND deleted_at IS NULL
@@ -1378,6 +1393,11 @@ async function handleApi(request, env, url) {
     }
 
 
+    if (nominalEnabled(event)) {
+      const row = await findNominalGuest(env,event,body.nominal_token);
+      if (!row || (body.guest_id && String(body.guest_id) !== String(row.id))) return json({error:"Link nominal inválido."},403);
+      body.guest_id = row.id;
+    }
     if(await capacityCheck(env,event,body))return queueWaitlist(env,event,body);
 
     let guest;
