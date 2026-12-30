@@ -4,7 +4,7 @@ import {qrRoutes,assignQr} from './checkin.js';
 import {privacyRoutes} from './privacy.js';
 import {normalizeChildAge} from './child-age.js';
 import {planningRoutes} from './guest-planning.js';
-import {nominalEnabled,findNominalGuest,nominalDisplayName} from './nominal-invites.js';
+import {nominalEnabled,findNominalGuest,nominalDisplayName,ensureNominalToken,nominalInviteLink,newNominalToken} from './nominal-invites.js';
 
 const JSON_HEADERS = {
   "content-type": "application/json; charset=utf-8",
@@ -217,6 +217,49 @@ async function handleApi(request, env, url) {
     }
   }
 
+
+  const nominalRoute = path.match(/^\/api\/(admin\/events|client)\/([^/]+)\/nominal(?:\/guests\/([^/]+))?$/);
+  if (nominalRoute) {
+    const admin = nominalRoute[1] === "admin/events";
+    const key = decodeURIComponent(nominalRoute[2]);
+    const event = admin ? await getEvent(env,key) : await getEventByClientToken(env,key);
+    if (!event) return json({error:"Evento indisponível."},404);
+    if (!admin) requireClientPermission(event,"manage_guests");
+    const guestId = nominalRoute[3] && decodeURIComponent(nominalRoute[3]);
+    if (!guestId) {
+      if (method === "GET") return json({enabled:nominalEnabled(event),invite_url:event.nominal_invite_url||"",message_template:event.nominal_message_template||""});
+      if (method === "PATCH" && admin) {
+        const body = await bodyJson(request);
+        const enabled = body.enabled === true;
+        const invite = String(body.invite_url||"").trim();
+        if (enabled && event.rsvp_mode !== "list") return json({error:"Use lista fechada para convites nominais."},400);
+        if (invite || enabled) {
+          try {const u=new URL(invite);if(u.protocol!=="https:"||u.username||u.password)throw Error();}catch{return json({error:"Informe um endereço HTTPS válido."},400);}
+        }
+        await env.DB.prepare("UPDATE events SET nominal_enabled=?, nominal_invite_url=?, nominal_message_template=? WHERE id=?").bind(enabled?1:0,invite||null,String(body.message_template||"").slice(0,2000)||null,event.id).run();
+        return json({ok:true});
+      }
+      return json({error:"Operação não permitida."},405);
+    }
+    if (!nominalEnabled(event)) return json({error:"Modalidade nominal desativada."},403);
+    const row = await env.DB.prepare("SELECT * FROM guests WHERE id=? AND event_id=? AND deleted_at IS NULL").bind(guestId,event.id).first();
+    if (!row) return json({error:"Convidado não encontrado."},404);
+    if (method !== "POST") return json({error:"Operação não permitida."},405);
+    const body = await bodyJson(request);
+    if (body.action === "customize") {
+      await env.DB.prepare("UPDATE guests SET nominal_display_name=? WHERE id=? AND event_id=? AND deleted_at IS NULL").bind(String(body.display_name||"").trim().slice(0,150)||null,guestId,event.id).run();
+    } else if (body.action === "rotate") {
+      await env.DB.prepare("UPDATE guests SET nominal_token=?, nominal_copied_at=NULL, nominal_whatsapp_opened_at=NULL, nominal_accessed_at=NULL WHERE id=? AND event_id=? AND deleted_at IS NULL").bind(newNominalToken(),guestId,event.id).run();
+    } else if (body.action === "copied" || body.action === "whatsapp") {
+      const column=body.action==="copied"?"nominal_copied_at":"nominal_whatsapp_opened_at";
+      await env.DB.prepare("UPDATE guests SET "+column+"=? WHERE id=? AND event_id=? AND deleted_at IS NULL").bind(new Date().toISOString(),guestId,event.id).run();
+    } else if (body.action && body.action !== "link") return json({error:"Ação inválida."},400);
+    const token=await ensureNominalToken(env,event,guestId);
+    const fresh=await env.DB.prepare("SELECT * FROM guests WHERE id=? AND event_id=? AND deleted_at IS NULL").bind(guestId,event.id).first();
+    if(!fresh||!token)return json({error:"Convidado indisponível."},404);
+    const guest=await hydrateGuest(env,fresh);
+    return json({link:nominalInviteLink(event,fresh.nominal_token),display_name:nominalDisplayName({...guest,nominal_display_name:fresh.nominal_display_name}),custom_name:fresh.nominal_display_name||"",copied_at:fresh.nominal_copied_at,whatsapp_opened_at:fresh.nominal_whatsapp_opened_at,accessed_at:fresh.nominal_accessed_at});
+  }
 
   const planning=await planningRoutes(request,env,url,{getEvent,getEventByClientToken,requireClientPermission,json,bodyJson});
   if(planning)return planning;
