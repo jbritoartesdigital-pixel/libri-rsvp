@@ -3557,3 +3557,6 @@ video[hidden] {
 }
 .public-age-field[hidden] { display: none !important; }
 .public-age-field input { max-width: 100%; }
+
+/* Nominal distribution controls */
+.nominal-distribution{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0}.nominal-distribution .btn{white-space:normal;min-width:0;min-height:40px;text-align:center}.nominal-distribution .nominal-send{grid-column:1/-1;background:#198754;border-color:#198754;color:#fff}.nominal-distribution .nominal-send.nominal-sent{background:#666;border-color:#666;color:#fff}.nominal-security{margin-top:16px;padding-top:12px;border-top:1px solid #ddd}.nominal-security summary{cursor:pointer;font-weight:600}
