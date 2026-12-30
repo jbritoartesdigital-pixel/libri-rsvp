@@ -7,11 +7,12 @@ import {memberSummary,ageBands,groupSeatingFamilies} from '../public/guest-plann
 const origin='https://rsvp.example.test';
 async function fixture(){
  const db=new DatabaseSync(':memory:'); db.exec('PRAGMA foreign_keys=ON');
- for(const name of ['0001_init.sql','0002_v1.sql','0003_v2.sql','0004_guest_type_limits.sql','0005_import_passkeys_checkin.sql','0006_live_scanner_retention.sql','0007_child_ages.sql','0008_guest_planning.sql','0009_pending_seating.sql','0010_infant_seating.sql'])db.exec(readFileSync(new URL('../migrations/'+name,import.meta.url),'utf8'));
+ for(const name of ['0001_init.sql','0002_v1.sql','0003_v2.sql','0004_guest_type_limits.sql','0005_import_passkeys_checkin.sql','0006_live_scanner_retention.sql','0007_child_ages.sql','0008_guest_planning.sql','0009_pending_seating.sql','0010_infant_seating.sql','0011_nominal_invites.sql','0012_optional_seating.sql'])db.exec(readFileSync(new URL('../migrations/'+name,import.meta.url),'utf8'));
  const binding={prepare(sql){const s=db.prepare(sql);const bound=args=>({first:async()=>s.get(...args)||null,all:async()=>({results:s.all(...args)}),run:async()=>({meta:{changes:s.run(...args).changes}})});return{...bound([]),bind(...args){return bound(args)}}},async batch(statements){db.exec('BEGIN');try{const r=[];for(const s of statements)r.push(await s.run());db.exec('COMMIT');return r;}catch(e){db.exec('ROLLBACK');throw e;}}};
  const env={DB:binding,ADMIN_PASSWORD:'fixture-password',SESSION_SECRET:'fixture-secret-not-used-in-production'};
  const stamp='2026-10-14T10:00:00Z';
  for(const id of ['e1','e2'])db.prepare("INSERT INTO events(id,title,slug,rsvp_mode,list_behavior,status,client_token,created_at,updated_at) VALUES(?,?,?,'list','strict','active',?,?,?)").run(id,id,id,'token-'+id,stamp,stamp);
+ db.exec('UPDATE events SET seating_enabled=1');
  const send=async(path,{method='GET',body,cookie}={})=>worker.fetch(new Request(origin+path,{method,headers:{...(method==='GET'?{}:{origin,'content-type':'application/json'}),...(cookie?{cookie}:{})},...(method==='GET'?{}:{body:JSON.stringify(body||{})})}),env);
  const login=await send('/api/admin/login',{method:'POST',body:{password:'fixture-password'}});
  const cookie=login.headers.get('set-cookie').split(';')[0];
