@@ -1130,7 +1130,16 @@ async function publicApp(slug){
   document.documentElement.style.setProperty("--brand",a.button_color);document.documentElement.style.setProperty("--brand-strong",a.button_color);document.documentElement.style.setProperty("--event-primary",a.button_color);document.documentElement.style.setProperty("--event-text",a.text_color);document.documentElement.style.setProperty("--event-card",rgb(a.card_color));document.documentElement.style.setProperty("--event-card-opacity",String(a.card_opacity));document.documentElement.style.setProperty("--event-overlay",rgba(a.overlay_color,a.overlay_opacity));document.documentElement.style.setProperty("--event-blur",`${a.card_blur}px`);document.documentElement.style.setProperty("--event-radius",`${a.card_radius}px`);document.documentElement.style.setProperty("--event-button-text",a.button_text_color);
   app.innerHTML=publicMarkup(e,a,t,L);
   if(!e.accepting_rsvp)return closedPublic(e);
-  if(e.rsvp_mode==="list"){e.extra_fields?.multi_guest_confirmation?multiGuestLookup(e):publicLookup(e)}else{freeRsvp(e)}
+  if(e.rsvp_mode==="list"){
+    if(e.nominal_enabled){
+      const token=new URLSearchParams(location.search).get("convite")||"";
+      const root=document.querySelector("#publicFlow");
+      if(!/^[a-f0-9]{48}$/.test(token)){root.innerHTML=`<div class="notice">${tr(L,"Abra o link exclusivo recebido dos anfitriões para confirmar sua presença.","Open your personal invitation link to RSVP.")}</div>`;return;}
+      root.textContent=tr(L,"Carregando sua confirmação…","Loading your RSVP…");
+      try{const result=await api(`/api/public/events/${encodeURIComponent(e.slug)}/lookup`,{method:"POST",body:JSON.stringify({nominal_token:token})});listRsvp(e,result.guest,token);}
+      catch(err){root.innerHTML=`<div class="notice">${esc(tr(L,"Não foi possível abrir sua confirmação. Confira o link recebido ou fale com os anfitriões.","Unable to open your RSVP. Check your invitation link or contact the hosts."))}</div>`;}
+    }else{e.extra_fields?.multi_guest_confirmation?multiGuestLookup(e):publicLookup(e)}
+  }else{freeRsvp(e)}
  }catch(err){app.innerHTML=`<main class="public-page"><section class="public-card"><h1>${tr(activeInterfaceLanguage,"Convite indisponível","Invitation unavailable")}</h1><p>${esc(err.message)}</p></section></main>`}
 }
 function publicMarkup(e,a=safeAppearance(e),t=safeTexts(e),L=eventLang(e)){
@@ -1270,14 +1279,14 @@ function multiGuestLookup(e){
  };
  render();
 }
-function listRsvp(e,g){
+function listRsvp(e,g,nominalToken=null){
  const root=document.querySelector("#publicFlow"),f=e.extra_fields||{},t=safeTexts(e),L=eventLang(e),flex=g.list_behavior==="flexible";
  const hasAdultLimit=g.max_adults_allowed!==null&&g.max_adults_allowed!==undefined&&String(g.max_adults_allowed)!=="";
  const hasChildLimit=g.max_children_allowed!==null&&g.max_children_allowed!==undefined&&String(g.max_children_allowed)!=="";
  const composition=flex&&(hasAdultLimit||hasChildLimit),adultLimit=composition?Number(g.max_adults_allowed||0):null,childLimit=composition?Number(g.max_children_allowed||0):null,limit=composition?adultLimit+childLimit:(Number(g.effective_limit||0)||null);
  root.innerHTML=`<div class="public-family"><div class="public-family-title">${esc(g.group_label||g.primary_name)}</div><p class="subtle">${tr(L,"Marque individualmente quem poderá comparecer.","Select each person who will attend.")}</p>${flex&&(limit||composition)?`<div id="limitStatus" class="notice" style="margin:10px 0 12px"></div>`:""}<div id="existing">${g.members.map(m=>`<div class="public-person" data-member="${m.id}" data-type="${m.person_type}" data-status="${m.attendance_status}"><div><span class="public-person-name">${esc(m.name)}</span><small>${m.person_type==="child"?tr(L,"Criança","Child"):tr(L,"Adulto","Adult")}</small></div><div class="member-attendance"><button type="button" class="yes ${m.attendance_status==="yes"?"active":""}" data-choice="yes">✓ ${tr(L,"Vai","Attending")}</button><button type="button" class="no ${m.attendance_status==="no"?"active":""}" data-choice="no">${tr(L,"Não vai","Not attending")}</button></div></div>`).join("")}</div></div>
  ${flex?`<div class="members-editor"><h3>${tr(L,"Adicionar alguém","Add someone")}</h3><p class="subtle">${composition?tr(L,"Adicione uma pessoa por campo. As vagas de adulto e criança são separadas.","Add one person per field. Adult and child spots are separate."):tr(L,"Adicione uma pessoa por campo. As pessoas já cadastradas também contam dentro do limite.","Add one person per field. People already registered also count toward the limit.")}</p><div id="newMembers"></div><div class="actions"><button type="button" class="btn secondary small" id="na">＋ ${tr(L,"Adicionar um adulto","Add an adult")}</button><button type="button" class="btn secondary small" id="nc">＋ ${tr(L,"Adicionar uma criança","Add a child")}</button></div></div>`:""}
- <form id="lrf"><div style="position:absolute;left:-9999px"><input name="website" autocomplete="off"></div>${f.phone?`<div class="field"><label>${tr(L,"Telefone","Phone")}</label><input name="phone" inputmode="tel"></div>`:""}${f.dietary?`<div class="field"><label>${tr(L,"Restrição alimentar","Dietary restrictions")}</label><input name="dietary"></div>`:""}${f.notes?`<div class="field"><label>${tr(L,"Observações","Notes")}</label><textarea name="notes"></textarea></div>`:""}${f.love_message!==false?`<div class="field"><label>${esc(t.message_label)}</label><textarea name="love_message" placeholder="${esc(t.message_placeholder)}"></textarea></div>`:""}<button class="btn block large">${tr(L,"Enviar confirmação","Submit RSVP")}</button><button type="button" class="btn ghost block" id="backLookup">← ${tr(L,"Procurar outro nome","Search another name")}</button></form>`;
+ <form id="lrf"><div style="position:absolute;left:-9999px"><input name="website" autocomplete="off"></div>${f.phone?`<div class="field"><label>${tr(L,"Telefone","Phone")}</label><input name="phone" inputmode="tel"></div>`:""}${f.dietary?`<div class="field"><label>${tr(L,"Restrição alimentar","Dietary restrictions")}</label><input name="dietary"></div>`:""}${f.notes?`<div class="field"><label>${tr(L,"Observações","Notes")}</label><textarea name="notes"></textarea></div>`:""}${f.love_message!==false?`<div class="field"><label>${esc(t.message_label)}</label><textarea name="love_message" placeholder="${esc(t.message_placeholder)}"></textarea></div>`:""}<button class="btn block large">${tr(L,"Enviar confirmação","Submit RSVP")}</button>${nominalToken?"":`<button type="button" class="btn ghost block" id="backLookup">← ${tr(L,"Procurar outro nome","Search another name")}</button>`}</form>`;
  if(f.child_age)root.querySelectorAll('[data-member][data-type="child"]').forEach(row=>{const member=g.members.find(m=>m.id===row.dataset.member);row.classList.add("with-age");row.insertAdjacentHTML("beforeend",`<div class="field public-age-field" ${row.dataset.status==="yes"?"":"hidden"}><label>${tr(L,"Idade (anos completos)","Age (completed years)")}</label><input class="childage" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="2" value="${esc(member?.child_age??"")}" placeholder="0–17"></div>`)});
  const newRoot=flex?root.querySelector("#newMembers"):null,limitStatus=flex?root.querySelector("#limitStatus"):null,addAdult=flex?root.querySelector("#na"):null,addChild=flex?root.querySelector("#nc"):null;
  const yesExistingCount=type=>[...root.querySelectorAll("[data-member]")].filter(r=>r.dataset.status==="yes"&&(!type||r.dataset.type===type)).length;
@@ -1324,7 +1333,7 @@ function listRsvp(e,g){
   const r=document.createElement("div");r.className="member-editor-row";r.innerHTML=`<div class="member-type-badge">${type==="child"?`🧒 ${tr(L,"Criança","Child")}`:`👤 ${tr(L,"Adulto","Adult")}`}</div><input class="newname" data-type="${type}" placeholder="${type==="child"?tr(L,"Nome completo da criança","Child's full name"):tr(L,"Nome completo do adulto","Adult's full name")}"><button type="button" class="btn danger small rm">×</button>`;if(type==="child"&&f.child_age){r.insertAdjacentHTML("beforeend",`<div class="field public-age-field"><label>${tr(L,"Idade (anos completos)","Age (completed years)")}</label><input class="newchildage" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="2" placeholder="0–17"></div>`)};r.querySelector(".rm").onclick=()=>{r.remove();updateLimitUI()};newRoot.append(r);updateLimitUI()
  };
  if(flex){addAdult.onclick=()=>addNew("adult");addChild.onclick=()=>addNew("child");updateLimitUI()}
- root.querySelector("#backLookup").onclick=()=>publicLookup(e);
+ if(!nominalToken)root.querySelector("#backLookup").onclick=()=>publicLookup(e);
  const listForm=root.querySelector("#lrf");bindInvalidScroll(listForm);
  listForm.onsubmit=async ev=>{
   ev.preventDefault();
@@ -1347,7 +1356,7 @@ function listRsvp(e,g){
     if(b)b.disabled=true;
     try{
       const r=await api(`/api/public/events/${encodeURIComponent(e.slug)}/rsvp`,{method:"POST",
-        body:JSON.stringify({...payload,allow_homonym:allowHomonym})});
+        body:JSON.stringify({...payload,allow_homonym:allowHomonym,...(nominalToken?{nominal_token:nominalToken}:{})})});
       if(r.waitlisted){root.innerHTML='<div class="success"><h2>Lista de espera</h2><p>'+esc(r.message)+'</p></div>';return}
       const yes=r.guest.members?.some(m=>m.attendance_status==="yes");
       success(e,yes?"yes":"no",r.qr||[]);
