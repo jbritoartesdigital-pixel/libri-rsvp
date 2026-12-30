@@ -121,12 +121,12 @@ export async function guestExtraRoutes(request,env,url,api){
    if(!await api.isAdmin(request,env))return json({error:'Não autorizado.'},401);
    const event=await api.getEvent(env,a[1]);if(!event)return json({error:'Evento não encontrado.'},404);
    if(a[2]==='features'){
-    if(method==='GET')return json({settings:{max_capacity:event.max_capacity,waitlist_enabled:!!event.waitlist_enabled,checkin_mode:event.checkin_mode},occupied:await occupied(env,event.id)});
+    if(method==='GET')return json({settings:{max_capacity:event.max_capacity,waitlist_enabled:!!event.waitlist_enabled,checkin_mode:event.checkin_mode,seating_enabled:!!event.seating_enabled},occupied:await occupied(env,event.id)});
     if(method==='PATCH'){
      const b=await parse(request),cap=b.max_capacity===null||b.max_capacity===''?null:Number(b.max_capacity);
      if(cap!==null&&(!Number.isInteger(cap)||cap<1||cap>100000))return json({error:'Capacidade inválida.'},400);
      if(!['off','family','individual'].includes(b.checkin_mode))return json({error:'Modo QR inválido.'},400);
-     await query(env,"UPDATE events SET max_capacity=?,waitlist_enabled=?,checkin_mode=?,updated_at=? WHERE id=?",cap,b.waitlist_enabled?1:0,b.checkin_mode,stamp(),event.id).run();
+     await query(env,"UPDATE events SET max_capacity=?,waitlist_enabled=?,checkin_mode=?,seating_enabled=?,updated_at=? WHERE id=?",cap,b.waitlist_enabled?1:0,b.checkin_mode,b.seating_enabled===undefined?Number(event.seating_enabled||0):b.seating_enabled?1:0,stamp(),event.id).run();
      if(api.audit)await api.audit(env,{eventId:event.id,actorRole:'admin',action:'event_capacity_updated',details:{max_capacity:cap,waitlist_enabled:!!b.waitlist_enabled,checkin_mode:b.checkin_mode}});
      return json({ok:true});
     }
