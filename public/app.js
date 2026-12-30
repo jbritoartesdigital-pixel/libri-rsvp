@@ -533,6 +533,7 @@ async function guestsTab({root,event,role,eventId,token}){
  ${canManage?`<div class="bulk-selection" id="selectionBar" hidden><label class="bulk-selection-check"><input type="checkbox" id="selectVisible"> <span>${tr(L,"Selecionar todos exibidos","Select all shown")}</span></label><strong id="selectedCount">${tr(L,"0 selecionados","0 selected")}</strong><div class="actions"><button class="btn secondary small" type="button" id="selectCopies" hidden>${tr(L,"Selecionar repetições","Select copies")}</button><button class="btn secondary small" type="button" id="bulkAttendance" disabled>${tr(L,"Alterar presença","Change attendance")}</button><button class="btn danger small" type="button" id="deleteSelected" disabled>${tr(L,"Excluir selecionados","Delete selected")}</button><button class="btn secondary small" type="button" id="cancelSelection">${tr(L,"Cancelar","Cancel")}</button></div></div>`:""}
  <div id="guestList">${loading(L)}</div>`;
  let q="",status="",duplicates=false,timer,selectionMode=false,currentGuests=[],refreshVersion=0;
+ if(role==="client"&&event.rsvp_mode!=="list")for(const id of ["add","bulk","fileImport","importHistory"])root.querySelector("#"+id)?.remove();
  const selectedIds=new Set();
  const search=root.querySelector("#search"),clear=root.querySelector("#clearSearch");
  const updateCounts=counts=>{for(const [k,v] of Object.entries(counts||{})){const el=root.querySelector(`[data-count="${k}"]`);if(el)el.textContent=Number(v||0)}root.querySelector("#guestPeopleSummary").textContent=tr(L,`${counts.total||0} pessoas · ${counts.adults||0} adultos · ${counts.children||0} crianças · ${counts.families||0} famílias`,`${counts.total||0} people · ${counts.adults||0} adults · ${counts.children||0} children · ${counts.families||0} families`)};
@@ -563,10 +564,10 @@ async function guestsTab({root,event,role,eventId,token}){
   root.querySelector("#exportPdf").onclick=()=>planning.printList(()=>exportEventPdf({event,base}));
  }
  if(canManage){
-  root.querySelector("#add").onclick=()=>guestModal({event,role,eventId,token,onSaved:refresh});
-  root.querySelector("#bulk").onclick=()=>bulkModal({event,role,eventId,token,onSaved:refresh});
-  root.querySelector("#fileImport").onclick=()=>openGuestImport({event,role,eventId,token,onSaved:refresh,api,toast,modal,esc});
-  root.querySelector("#importHistory").onclick=()=>showImportHistory({base,api,modal,toast,onSaved:refresh}).catch(e=>toast(e.message,true));
+  if(root.querySelector("#add"))root.querySelector("#add").onclick=()=>guestModal({event,role,eventId,token,onSaved:refresh});
+  if(root.querySelector("#bulk"))root.querySelector("#bulk").onclick=()=>bulkModal({event,role,eventId,token,onSaved:refresh});
+  if(root.querySelector("#fileImport"))root.querySelector("#fileImport").onclick=()=>openGuestImport({event,role,eventId,token,onSaved:refresh,api,toast,modal,esc});
+  if(root.querySelector("#importHistory"))root.querySelector("#importHistory").onclick=()=>showImportHistory({base,api,modal,toast,onSaved:refresh}).catch(e=>toast(e.message,true));
   root.querySelector("#selectGuests").onclick=()=>{selectionMode=true;selectedIds.clear();renderList()};
   root.querySelector("#cancelSelection").onclick=()=>{selectionMode=false;selectedIds.clear();renderList()};
   root.querySelector("#selectVisible").onchange=e=>{currentGuests.forEach(g=>e.target.checked?selectedIds.add(g.id):selectedIds.delete(g.id));renderList()};
@@ -611,7 +612,8 @@ function guestModal({event,role,eventId,token,guest=null,onSaved}){
  const L=role==="client"?eventLang(event):"pt-BR",isList=event.rsvp_mode==="list",isFlexible=isList&&event.list_behavior==="flexible";
  const hasSavedAdultLimit=guest?.max_adults_allowed!==null&&guest?.max_adults_allowed!==undefined&&String(guest.max_adults_allowed)!=="";
  const hasSavedChildLimit=guest?.max_children_allowed!==null&&guest?.max_children_allowed!==undefined&&String(guest.max_children_allowed)!=="";
- const initialLimitMode=hasSavedAdultLimit||hasSavedChildLimit?"composition":"total";
+ const simpleNew=!guest&&isList;
+ const initialLimitMode=(simpleNew&&isFlexible)||hasSavedAdultLimit||hasSavedChildLimit?"composition":"total";
  const membersTitle=isFlexible?tr(L,"Quem já está incluído neste convite?","Who is already included in this invitation?"):isList?tr(L,"Quem está incluído neste convite?","Who is included in this invitation?"):tr(L,"Pessoas deste cadastro","People in this record");
  const membersHelp=isFlexible?tr(L,"Cadastre todas as pessoas que você já souber. O convidado poderá adicionar outras respeitando o limite definido abaixo. Uma pessoa por campo.","Add everyone you already know. The guest can add others while respecting the limit below. One person per field."):isList?tr(L,"Cadastre todas as pessoas desta família. Uma pessoa por campo.","Add every person in this family. One person per field."):tr(L,"Cadastre cada pessoa individualmente. Uma pessoa por campo.","Add each person individually. One person per field.");
  const subtitle=isFlexible?tr(L,"Na lista flexível, você pode limitar só o total ou separar quantas vagas são de adulto e de criança.","On a flexible list, you can limit only the total or set separate adult and child capacities."):isList?tr(L,"Esses nomes poderão ser encontrados na busca do convite.","These names will be searchable on the invitation."):tr(L,"Cadastre cada pessoa individualmente.","Add each person individually.");
@@ -665,7 +667,25 @@ function guestModal({event,role,eventId,token,guest=null,onSaved}){
   if(!m.id&&!canAddType(type)){const label=type==="child"?tr(L,"crianças","children"):tr(L,"adultos","adults");return toast(tr(L,`O limite de ${label} desta família já foi atingido.`,`This family's ${label} limit has already been reached.`),true)}
   const row=document.createElement("div");row.className="members-editor";row.innerHTML=`<input type="hidden" class="mid" value="${esc(m.id||"")}"><div class="row"><div class="field"><label>${type==="child"?`🧒 ${tr(L,"Criança","Child")}`:`👤 ${tr(L,"Adulto","Adult")}`}</label><input class="mname" data-type="${type}" value="${esc(m.name||"")}" placeholder="${type==="child"?tr(L,"Nome completo da criança","Child's full name"):tr(L,"Nome completo do adulto","Adult's full name")}"></div><div class="field"><label>${tr(L,"Situação","Status")}</label><select class="mstatus"><option value="pending" ${!m.attendance_status||m.attendance_status==="pending"?"selected":""}>${tr(L,"Aguardando","Pending")}</option><option value="yes" ${m.attendance_status==="yes"?"selected":""}>${tr(L,"Vai","Attending")}</option><option value="no" ${m.attendance_status==="no"?"selected":""}>${tr(L,"Não vai","Not attending")}</option></select></div></div><button type="button" class="btn danger small rm">${tr(L,"Remover","Remove")}</button>`;if(type==="child"&&event.extra_fields?.child_age){row.querySelector(".mname").closest(".field").insertAdjacentHTML("beforeend",`<label>${tr(L,"Idade da criança (anos completos)","Child age (completed years)")}</label><input class="mchildage" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="2" value="${esc(m.child_age??"")}" placeholder="0–17">`)};row.querySelector(".mname").oninput=()=>{if(root.firstElementChild===row)touched=true;if(autoContactInput===row.querySelector(".mname"))autoContactInput=null;updateLimitStatus()};row.querySelector(".rm").onclick=()=>{row.remove();updateLimitStatus()};root.append(row);updateLimitStatus()
  };
- (guest?.members||[]).forEach(m=>add(m.person_type,m));if(!guest?.members?.length)add("adult");
+ if(simpleNew){
+   const group=form.querySelector('[name="group_label"]').closest(".field");
+   form.querySelector("details").append(group);
+   primary.closest(".field").querySelector("label").textContent=tr(L,"Nome do responsável","Primary guest name");
+   primary.placeholder="Fernando Oliveira";
+   const phone=form.querySelector('[name="phone"]');phone.type="tel";phone.closest(".field").querySelector("label").textContent=tr(L,"WhatsApp (opcional)","WhatsApp (optional)");
+   const section=root.closest(".form-section");
+   section.querySelector("h3").textContent=tr(L,"Quem mais está convidado?","Who else is invited?");
+   section.querySelector("p").textContent=tr(L,"Se o convite for individual, não precisa adicionar ninguém.","For an individual invitation, no additional guests are needed.");
+   form.lastElementChild.textContent=tr(L,"Salvar convidado","Save guest");
+   if(isFlexible){
+     limitMode.value="composition";limitMode.closest(".field").hidden=true;
+     adultLimitInput.value="1";childLimitInput.value="0";
+     section.hidden=true;
+     adultLimitInput.closest(".field").querySelector("label").textContent=tr(L,"Adultos (incluindo o responsável)","Adults (including primary guest)");
+     childLimitInput.closest(".field").querySelector("label").textContent=tr(L,"Crianças","Children");
+   }
+ }
+ (guest?.members||[]).forEach(m=>add(m.person_type,m));if(!guest?.members?.length){add("adult");if(simpleNew){root.firstElementChild.hidden=true;autoContactInput=root.firstElementChild.querySelector(".mname");}}
  const memberKey=name=>String(name||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9\s]/g," ").replace(/\s+/g," ").trim();
  const syncPrimaryContact=()=>{
   // Existing records may intentionally have a different contact person: never rewrite them.
@@ -713,7 +733,7 @@ function guestModal({event,role,eventId,token,guest=null,onSaved}){
   if(isFlexible&&mode()==="composition"){
    const a=adultLimit(),c=childLimit();
    if(!Number.isInteger(a)||!Number.isInteger(c)){scrollToProblem(!Number.isInteger(a)?adultLimitInput:childLimitInput);return toast(tr(L,"Informe limites inteiros de 0 a 100 para adultos e crianças.","Enter whole-number limits from 0 to 100 for adults and children."),true)}
-   if(a+c<1){scrollToProblem(adultLimitInput);return toast(tr(L,"A família precisa permitir pelo menos uma pessoa.","The family must allow at least one person."),true)}
+   if((simpleNew&&a<1)||a+c<1){scrollToProblem(adultLimitInput);return toast(tr(L,"A família precisa permitir pelo menos uma pessoa.","The family must allow at least one person."),true)}
    const registeredA=countType("adult"),registeredC=countType("child");
    if(registeredA>a){scrollToProblem(adultLimitInput);return toast(tr(L,"O limite de adultos não pode ser menor que os adultos já cadastrados.","The adult limit cannot be lower than the adults already registered."),true)}
    if(registeredC>c){scrollToProblem(childLimitInput);return toast(tr(L,"O limite de crianças não pode ser menor que as crianças já cadastradas.","The child limit cannot be lower than the children already registered."),true)}
