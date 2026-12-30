@@ -5,6 +5,7 @@ export async function planningRoutes(request,env,url,h){
  const admin=match[1]==='admin/events',key=decodeURIComponent(match[2]),action=match[3]||'',method=request.method;
  const e=admin?await h.getEvent(env,key):await h.getEventByClientToken(env,key);
  if(!e)return h.json({error:'Evento não encontrado.'},404);
+ if(!e.seating_enabled&&['tables','seats','table-batch','roster'].includes(action))return h.json({error:'Mapa de mesas desativado.'},403);
  if(method!=='GET'){
   if(request.headers.get('Origin')&&request.headers.get('Origin')!==url.origin)return h.json({error:'Origem inválida.'},403);
   if(!admin)h.requireClientPermission(e,'manage_guests');
@@ -44,7 +45,7 @@ export async function planningRoutes(request,env,url,h){
    const seats=await rows('SELECT s.member_id,s.table_id FROM rsvp_seats s JOIN rsvp_tables t ON t.id=s.table_id WHERE t.event_id=?',e.id);
    const ages=await q('SELECT cutoffs FROM rsvp_age_ranges WHERE event_id=?',e.id).first();
    const changes=await rows('SELECT h.member_id,MAX(h.id) AS version,MAX(h.changed_at) AS changed_at FROM rsvp_member_history h JOIN guest_members m ON m.id=h.member_id JOIN guests g ON g.id=m.guest_id WHERE m.event_id=? AND m.deleted_at IS NULL AND g.deleted_at IS NULL GROUP BY h.member_id',e.id);
-   return h.json({tables,seats,changes,cutoffs:ages?JSON.parse(ages.cutoffs):[2,5,9,12,17]});
+   return h.json({seating_enabled:!!e.seating_enabled,tables:e.seating_enabled?tables:[],seats:e.seating_enabled?seats:[],changes,cutoffs:ages?JSON.parse(ages.cutoffs):[2,5,9,12,17]});
   }
   if(method==='POST'&&action==='table-batch'){
    const b=await h.bodyJson(request),quantity=Number(b.quantity),capacity=Number(b.capacity??4);
