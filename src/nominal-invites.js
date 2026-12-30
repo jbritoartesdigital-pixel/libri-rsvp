@@ -25,7 +25,8 @@ export function nominalDisplayName(guest) {
   if (custom) return custom;
   const name = String(guest.primary_name || "").trim();
   const members = Array.isArray(guest.members) ? guest.members.filter(m => !m.deleted_at) : [];
-  return members.length > 1 ? name + " e família" : name;
+  const capacity = Number(guest.max_adults_allowed || 0) + Number(guest.max_children_allowed || 0);
+  return Math.max(members.length, capacity, Number(guest.max_people_allowed || 0)) > 1 ? name + " e família" : name;
 }
 
 export function nominalInviteLink(event, token) {
