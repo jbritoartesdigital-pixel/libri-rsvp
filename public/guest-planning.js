@@ -33,7 +33,7 @@ export function guestPlanning({root,event,base,canManage,canExport,L,api,modal,t
  const request=(route,body,method='POST')=>api(base+'/planning/'+route,{method,body:JSON.stringify(body)});
  async function load(){
   const loadVersion=++version;
-  try{const next=await api(base+'/planning');if(loadVersion!==version)return;data=next;latest=Math.max(0,...(data.changes||[]).map(x=>Number(x.version)||0));if(!initialized){initialized=true;try{localStorage.setItem(storageKey,String(latest));}catch{}}message.textContent='';}
+  try{const next=await api(base+'/planning');if(loadVersion!==version)return;data=next;buttons.innerHTML=data.seating_enabled?btn(t('Mapa de mesas','Seating map'),'openTables'):'';if(data.seating_enabled)buttons.querySelector('#openTables').onclick=()=>openTables().catch(e=>toast(e.message,true));latest=Math.max(0,...(data.changes||[]).map(x=>Number(x.version)||0));if(!initialized){initialized=true;try{localStorage.setItem(storageKey,String(latest));}catch{}}message.textContent='';}
   catch{if(loadVersion!==version)return;data=null;message.textContent=t('Mesas e histórico indisponíveis no momento.','Seating and history currently unavailable.');}
  }
  function acknowledge(){try{localStorage.setItem(storageKey,String(latest));}catch{}baseline=latest;highlight();}
@@ -42,7 +42,7 @@ export function guestPlanning({root,event,base,canManage,canExport,L,api,modal,t
   const count=[...changes.values()].filter(v=>v>baseline).length;
   root.querySelectorAll('[data-planning-member]').forEach(el=>{
    const changed=changes.has(el.dataset.planningMember)&&changes.get(el.dataset.planningMember)>baseline;
-   el.classList.toggle('planning-new',changed);
+   el.classList.remove('planning-new');
    const flag=el.querySelector('.planning-change');if(flag)flag.hidden=!changed;
 
   });
@@ -155,7 +155,7 @@ export function guestPlanning({root,event,base,canManage,canExport,L,api,modal,t
   try{await sync();}catch(err){failure(err);}
  }
  async function printList(report){
-  const w=modal(t('Exportar PDF','Export PDF'),'<form><div class="field"><label>'+t('Organização','Sort by')+'</label><select name="sort"><option value="report">'+t('Relatório completo (famílias e mensagens)','Full report (families and messages)')+'</option><option value="name">'+t('Ordem alfabética','Alphabetical')+'</option><option value="table">'+t('Por mesa','By table')+'</option></select></div><label class="check"><input type="checkbox" name="confirmed">'+t('Somente confirmados','Confirmed only')+'</label><button class="btn">'+t('Gerar PDF','Generate PDF')+'</button></form>');
+  const w=modal(t('Exportar PDF','Export PDF'),'<form><div class="field"><label>'+t('Organização','Sort by')+'</label><select name="sort"><option value="report">'+t('Relatório completo (famílias e mensagens)','Full report (families and messages)')+'</option><option value="name">'+t('Ordem alfabética','Alphabetical')+'</option>'+(data?.seating_enabled?'<option value="table">'+t('Por mesa','By table')+'</option>':'')+'</select></div><label class="check"><input type="checkbox" name="confirmed">'+t('Somente confirmados','Confirmed only')+'</label><button class="btn">'+t('Gerar PDF','Generate PDF')+'</button></form>');
   const sort=w.querySelector('[name=sort]'),only=w.querySelector('[name=confirmed]');const update=()=>{only.disabled=sort.value==='report';only.closest('label').hidden=only.disabled;};sort.onchange=update;update();
   w.querySelector('form').onsubmit=async e=>{
    e.preventDefault();const d=new FormData(e.currentTarget);if(d.get('sort')==='report'){w.closeModal();report();return;}const win=window.open('','_blank');if(!win)return toast(t('Permita abrir a janela de impressão.','Allow the print window.'),true);win.opener=null;
@@ -173,9 +173,7 @@ export function guestPlanning({root,event,base,canManage,canExport,L,api,modal,t
   const people=guests.flatMap(g=>g.members||[]),w=modal(t('Alterar presença em massa','Bulk attendance'),'<div class="field"><select id="bulkStatus"><option value="yes">'+t('Confirmados','Confirmed')+'</option><option value="no">'+t('Não irão','Declined')+'</option><option value="pending">'+t('Aguardando','Pending')+'</option></select></div><div class="planning-person-list">'+people.map(m=>'<label class="check"><input type="checkbox" data-bulk-person value="'+esc(m.id)+'" checked> '+esc(m.name)+'</label>').join('')+'</div><button class="btn" id="applyBulk">'+t('Aplicar aos selecionados','Apply to selected')+'</button>');
   w.querySelector('#applyBulk').onclick=async()=>{const ids=[...w.querySelectorAll('[data-bulk-person]:checked')].map(i=>i.value);if(ids.length>80)return toast(t('Selecione até 80 pessoas por vez.','Select up to 80 at a time.'),true);const status=w.querySelector('#bulkStatus').value;w.closeModal();await changeStatus(ids,status);};
  }
- buttons.innerHTML=btn(t('Mapa de mesas','Seating map'),'openTables')+btn(t('Marcar alterações como vistas','Mark changes as seen'),'markPlanningSeen');
- root.querySelector('#openTables').onclick=()=>openTables().catch(e=>toast(e.message,true));
- root.querySelector('#markPlanningSeen').onclick=acknowledge;root.querySelector('#markPlanningSeen').hidden=true;
+ buttons.innerHTML='';
  function bind(){highlight();}
  return {load,bind,chooseBulk,printList};
 }
