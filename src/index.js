@@ -3018,7 +3018,7 @@ async function softDeleteGuest(env, eventId, guestId) {
   await env.DB.batch([
     env.DB.prepare(`
       UPDATE guests
-      SET deleted_at = ?, updated_at = ?
+      SET deleted_at = ?, updated_at = ?, nominal_token = NULL, nominal_copied_at = NULL, nominal_whatsapp_opened_at = NULL, nominal_accessed_at = NULL
       WHERE id = ? AND event_id = ? AND deleted_at IS NULL
     `).bind(currentTime, currentTime, guestId, eventId),
 
