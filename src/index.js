@@ -4105,6 +4105,8 @@ function serializeGuestRow(row, members) {
     dietary: row.dietary || "",
     notes: row.notes || "",
     love_message: row.love_message || "",
+    nominal_whatsapp_opened_at: row.nominal_whatsapp_opened_at || null,
+    nominal_copied_at: row.nominal_copied_at || null,
     max_people_allowed:
       row.max_people_allowed === null || row.max_people_allowed === undefined
         ? null
