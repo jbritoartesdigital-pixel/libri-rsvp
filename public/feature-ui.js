@@ -74,15 +74,16 @@ export async function showImportHistory({base,api,modal,toast,onSaved}){
 }
 export async function mountFeatureSettings({root,event,api,toast,modal}){
  const panel=document.createElement('section');panel.className='card panel';panel.style.marginTop='16px';panel.innerHTML=
- '<h3>Controle de vagas e entrada</h3><p>Capacidade geral, lista de espera e QR Code são opcionais.</p>'+
+ '<h3>Controle de vagas e entrada</h3><p>Capacidade geral, mapa de mesas e QR Code são opcionais.</p>'+
  '<div class="grid two"><label>Capacidade máxima da festa<input id="eventCapacity" type="number" min="1" placeholder="Sem limite"></label>'+
  '<label>Check-in<select id="checkinMode"><option value="off">Desativado</option><option value="family">Por família</option><option value="individual">Por pessoa</option></select></label></div>'+
- '<label class="feature-waitlist-toggle"><input type="checkbox" id="enableWaitlist"><span>Permitir lista de espera ao atingir a capacidade</span></label>'+
+ '<label class="check"><input type="checkbox" id="enableSeating"><span>Ativar mapa de mesas</span></label>'+
  '<div class="actions" style="margin:12px 0"><button class="btn" id="saveExtra">Salvar regras</button><button class="btn secondary" id="openCheckin">Abrir check-in</button><button class="btn secondary" id="openQueue">Lista de espera</button><button class="btn secondary" id="staffAccess">Acesso da recepção</button><button class="btn secondary" id="privacyCleanup">Privacidade após a festa</button></div><div id="extraDetail"></div>';
  root.append(panel);
  const base='/api/admin/events/'+event.id,data=await api(base+'/features'),rules=data.settings;
  panel.querySelector('#eventCapacity').value=rules.max_capacity||'';
- panel.querySelector('#enableWaitlist').checked=rules.waitlist_enabled;
+ panel.querySelector('#enableSeating').checked=rules.seating_enabled;
+ panel.querySelector('#openQueue').hidden=!rules.waitlist_enabled;
  panel.querySelector('#checkinMode').value=rules.checkin_mode||'off';
  const detail=panel.querySelector('#extraDetail');
  panel.querySelector('#privacyCleanup').onclick=()=>privacyCleanupModal({base,api,toast,modal});
@@ -91,7 +92,8 @@ export async function mountFeatureSettings({root,event,api,toast,modal}){
    await api(base+'/features',{method:'PATCH',body:JSON.stringify({
     max_capacity:panel.querySelector('#eventCapacity').value,
     checkin_mode:panel.querySelector('#checkinMode').value,
-    waitlist_enabled:panel.querySelector('#enableWaitlist').checked
+    waitlist_enabled:!!rules.waitlist_enabled,
+    seating_enabled:panel.querySelector('#enableSeating').checked
    })});toast('Regras atualizadas.');}
   catch(e){toast(e.message,true);}
  };
