@@ -1275,7 +1275,12 @@ async function handleApi(request, env, url) {
   if (match && method === "GET") {
     const event = await getEventBySlug(env, decodeURIComponent(match[1]));
     const row = await findNominalGuest(env, event, url.searchParams.get("convite"));
-    const headers = {...JSON_HEADERS, "access-control-allow-origin":"*", "referrer-policy":"no-referrer"};
+    const headers = {...JSON_HEADERS, "referrer-policy":"no-referrer", "vary":"Origin"};
+    let allowedOrigin = "";
+    try { allowedOrigin = new URL(event?.nominal_invite_url || "").origin; } catch {}
+    const origin = request.headers.get("Origin");
+    if (origin && origin !== allowedOrigin) return new Response(JSON.stringify({error:"Origem não autorizada."}), {status:403,headers});
+    if (origin && allowedOrigin) headers["access-control-allow-origin"] = allowedOrigin;
     if (!row) return new Response(JSON.stringify({error:"Link nominal inválido."}), {status:404,headers});
     const guest = await hydrateGuest(env,row);
     await env.DB.prepare("UPDATE guests SET nominal_accessed_at = COALESCE(nominal_accessed_at, ?) WHERE id = ? AND event_id = ? AND nominal_token = ? AND deleted_at IS NULL").bind(new Date().toISOString(),row.id,event.id,row.nominal_token).run();
